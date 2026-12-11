@@ -1,0 +1,24 @@
+// Seeded RNG (layout is deterministic), pick/vary helpers, lerp.
+import * as THREE from 'three';
+
+let seed = 7;
+const R = () => {
+  seed |= 0;
+  seed = (seed + 0x6d2b79f5) | 0;
+  let t = Math.imul(seed ^ (seed >>> 15), 1 | seed);
+  t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+  return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+};
+const pick = (a) => a[Math.floor(R() * a.length)];
+const TC = new THREE.Color();
+const vary = (h, a = 0.06) => {
+  TC.setHex(h);
+  TC.offsetHSL(0, 0, (R() - 0.5) * a);
+  return TC.getHex();
+};
+
+// ---------- layout / rotation ----------
+
+const lerp = (a, b, t) => a + (b - a) * t;
+
+export { R, TC, lerp, pick, vary };

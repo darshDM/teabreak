@@ -1,11 +1,56 @@
 # Office Block (teabreak)
 
-A first-person 3D office game in the browser: a four-floor office on an Indian residential street,
-a chai tapri, colleagues venting about the manager (with Hindi voice clips), a working lift,
-punch/slap physics with ragdolls, and cat memes on every monitor.
+A first-person stress-buster in the browser (PC + phone): an Indian tech-park office on a busy street,
+a chai tapri, colleagues venting about the manager (Hindi voice clips), a working lift, punch/slap
+physics with ragdolls, and cat memes on every monitor.
 
-- `index.html` - the whole game (Three.js r128 + cannon.js from cdnjs)
-- `voice/` - pre-generated Hindi voice clips (AI4Bharat Indic-TTS)
-- `vercel.json` - static hosting config (long cache for voice clips)
+## Run it
 
-No build step: serve the folder as static files.
+```bash
+npm install
+```
+
+```bash
+npm run dev
+```
+
+Open the printed URL (use the Network URL on your phone, same Wi-Fi).
+
+## Build / deploy
+
+`npm run build` writes `dist/`. Vercel runs this automatically (see `vercel.json`).
+
+## Play
+
+Walk around the office, its campus, the market lane, the traffic junction and the society park.
+Punch (R), slap (T), throw your chai (H). Every hit lowers your **Stress** and adds to the **Nuksaan ₹**
+damage bill. On a phone: joysticks, Punch/Slap buttons, landscape.
+
+## Develop
+
+| Command | |
+|---|---|
+| `npm run dev` | game at `/`, entity sandbox at `/sandbox.html?e=<entity-id>` |
+| `npm test` | Playwright smoke test (desktop + phone) and one test per entity |
+| `npm run backlog` | ticket table (`--ready` for tickets you can start now) |
+| `npm run new-entity -- <id> --kind object --zone <zone> --anchor <anchor>` | scaffold an entity + ticket |
+| `node scripts/shots.mjs` | screenshots of the running preview build |
+
+The project is organised for agents working in parallel: **one interactive person or object = one file
+in `src/entities/` + one ticket in `docs/tickets/`.** Start with [AGENTS.md](AGENTS.md), then
+[docs/ENTITY_GUIDE.md](docs/ENTITY_GUIDE.md), [docs/CITY_PLAN.md](docs/CITY_PLAN.md),
+[docs/ARCHITECTURE.md](docs/ARCHITECTURE.md) and [docs/GAME_DESIGN.md](docs/GAME_DESIGN.md).
+
+## Layout
+
+- `index.html` + `src/main.js` - the game; `sandbox.html` + `src/sandbox.js` - one entity on a floor
+- `src/core/` - engine, builders, physics, audio, input, combat, and the entity framework
+  (`entity.js`, `registry.js`, `ctx.js`, `damage.js`, `debris.js`, `sfx.js`, `score.js`, `anchors.js`)
+- `src/entities/` - interactive objects and people, one file each (auto-discovered)
+- `src/world/` - the city: `zones/` (office tower, campus, main street, market lane, junction,
+  society park), props, people, street life, lift
+- `src/player/` - first-person player, hands, chai/cigarette, throwing
+- `src/data/` - dialogue and voice clip tables
+- `public/voice/` - pre-generated Hindi voice clips (AI4Bharat Indic-TTS)
+- `docs/` - design docs and `tickets/`; `tests/` - Playwright; `scripts/` - helpers
+- `.claude/` - the `entity-builder` agent and the `new-entity` / `playtest` skills
