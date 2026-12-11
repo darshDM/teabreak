@@ -1,0 +1,28 @@
+{
+  "name": "teabreak",
+  "private": true,
+  "version": "0.2.0",
+  "description": "Office Block: a first-person stress-buster set in a small Indian city block. Runs in the browser on PC and phone.",
+  "type": "module",
+  "scripts": {
+    "dev": "vite --host",
+    "build": "vite build",
+    "preview": "vite preview --host",
+    "format": "prettier --write \"src/**/*.{js,css}\" \"tests/**/*.js\" \"scripts/**/*.mjs\"",
+    "test": "playwright test --trace off",
+    "test:smoke": "playwright test tests/smoke.spec.js --trace off",
+    "test:entities": "playwright test tests/entities.spec.js --trace off",
+    "new-entity": "node scripts/new-entity.mjs",
+    "backlog": "node scripts/backlog.mjs",
+    "check": "npm run build && npm test"
+  },
+  "dependencies": {
+    "cannon-es": "0.20.0",
+    "three": "0.128.0"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.63.0",
+    "prettier": "^3.3.3",
+    "vite": "^5.4.0"
+  }
+}
