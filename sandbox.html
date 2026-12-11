@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="en"><head>
+<!-- Entity sandbox: one entity on an empty floor. Keep the HUD markup below in sync with index.html. -->
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Entity sandbox · Office Block</title>
+<style>
+#sbx{position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:20;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;font:600 12px system-ui,sans-serif;color:#fff}
+#sbx select,#sbx button{font:inherit;padding:5px 10px;border-radius:8px;border:1px solid rgba(255,255,255,.3);background:rgba(14,18,26,.7);color:#fff;cursor:pointer}
+#sbx-info{padding:4px 8px;border-radius:8px;background:rgba(14,18,26,.55)}
+</style>
+</head><body>
+<div id="app">
+<canvas id="c"></canvas>
+<div id="start"><div class="card">
+<button id="go" disabled>Loading…</button>
+<div id="load"></div>
+</div></div>
+<a id="xlink" href="https://x.com/heyydarsh" target="_blank" rel="noopener">𝕏 @heyydarsh</a>
+<div id="floor" class="chip"><small>You are</small><span id="fl">OUTSIDE</span></div>
+<div id="cross"></div>
+<div class="joy" id="jl"><div class="knob"></div><span>Move</span></div>
+<div class="joy" id="jr"><div class="knob"></div><span>Look</span></div>
+<div id="wallet" class="chip">Wallet ₹200</div>
+<div id="stress" class="chip" aria-label="Stress meter and damage bill"><div class="row"><span>Stress</span><b id="stv">100%</b></div><div class="bar"><i id="stb"></i></div><div class="row"><span>Nuksaan</span><b id="bill">₹0</b></div></div>
+<div id="toast"></div>
+<button id="useL" class="use">Sip<small>hold</small></button>
+<button id="useR" class="use">Puff<small>hold</small></button>
+<button id="thL" class="thr">Throw</button><button id="thR" class="thr">Throw</button>
+<div id="bub"><button id="bx" aria-label="End conversation">✕</button><b id="bn"></b><div id="bt"></div><div id="bc"></div></div>
+<div id="pop"></div>
+<button id="bP" class="atk">Punch</button><button id="bS" class="atk">Slap</button>
+<div id="me"></div>
+<div id="acts"></div>
+</div>
+<div id="sbx">
+  <select id="sbx-pick" aria-label="Entity"></select>
+  <button data-sbx="punch">Punch</button><button data-sbx="hit">Hit ×1</button><button data-sbx="break">Break</button><button data-sbx="reset">Reset</button>
+  <span id="sbx-info"></span>
+</div>
+<script type="module" src="/src/sandbox.js"></script>
+</body></html>
