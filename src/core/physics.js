@@ -49,7 +49,6 @@ function pmat(kind) {
   return (PMAT[kind] = m);
 }
 function physInit() {
-  if (!window.CANNON) return;
   PW = new CANNON.World();
   PW.gravity.set(0, -9.81, 0);
   PW.broadphase = new CANNON.NaiveBroadphase();
