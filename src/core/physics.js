@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { ZM } from './actors.js';
 import { impactEntity } from './damage.js';
-import { B, PROPLIST, PST, cols } from './builders.js';
+import { B, PROPLIST, PST, cols, forColsNear } from './builders.js';
 import { scene } from './engine.js';
 import { gb } from './mesh.js';
 import { endRag } from './ragdoll.js';
@@ -112,7 +112,7 @@ function statics(x, y, z) {
       dz = Math.max(c[4] - z, 0, z - c[5]);
     return dx * dx + dz * dz < 30;
   };
-  cols.forEach((c, i) => {
+  forColsNear(x - 5.5, x + 5.5, z - 5.5, z + 5.5, (c, i) => {
     if (c.dyn || ADDED.has(i) || c[2] < -50) return;
     if (near(c)) {
       ADDED.add(i);

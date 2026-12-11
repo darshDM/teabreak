@@ -1,4 +1,4 @@
-// Main street zone: road, footpaths, apartments with shops, carts, the chai tapri.
+// Main street zone: the road, footpaths, side apartments and society walls, carts, the chai tapri.
 import * as THREE from 'three';
 import { bc, box, col, sf } from '../../core/builders.js';
 import { scene } from '../../core/engine.js';
@@ -8,6 +8,7 @@ import { lam, place, sign, tex } from '../../core/textures.js';
 import { TALK } from '../../data/dialogue.js';
 import { CHAI, DARK, GLASS, STEEL, WOOD } from '../palette.js';
 import { handAt, npc, standing, tag } from '../people.js';
+import { JX0, JX1 } from '../city.js';
 import { PROPS, apt, auto, car, dog, palm, scooter, tree } from '../props.js';
 
 function buildStreet() {
@@ -21,21 +22,27 @@ function buildStreet() {
   scene.add(gm);
   sf(-1e3, 1e3, -1e3, 1e3, 0);
   box(-100, 0, 24, 100, 0.02, 32, 0x4a4d52);
-  for (let x = -98; x < 100; x += 5) bc(x, 0.03, 28, 2.2, 0.01, 0.18, 0xf4f1e8);
+  for (let x = -98; x < 100; x += 5) if (x < 50 || x > 70) bc(x, 0.03, 28, 2.2, 0.01, 0.18, 0xf4f1e8);
   for (let z = 24.2; z < 31.8; z += 0.8)
     bc(9, 0.06, z + 0.2, 0.6, 0.08, 0.4, ((z * 1.25) | 0) % 2 ? 0xf5c518 : 0x222222);
-  box(-100, 0, 19.5, 100, 0.03, 23.5, 0xc9c5bd);
-  box(-100, 0, 32, 100, 0.03, 34.5, 0xc9c5bd);
-  box(-100, 0, 34.5, 100, 0.025, 37.2, 0xb4ab9c);
+  for (const [x0, x1] of [
+    [-100, JX0],
+    [JX1, 100],
+  ]) {
+    box(x0, 0, 19.5, x1, 0.03, 23.5, 0xc9c5bd);
+    box(x0, 0, 32, x1, 0.03, 34.5, 0xc9c5bd);
+    box(x0, 0, 34.5, x1, 0.025, 37.2, 0xb4ab9c);
+  }
   box(-15.5, 0, 10, 15.5, 0.03, 19.5, 0x9c958a);
   for (let x = -96; x < 96; x += 4) {
-    const gap = Math.abs(x) < 3 || Math.abs(x + 9) < 3;
+    const gap = Math.abs(x) < 3 || Math.abs(x + 9) < 3 || (x + 3 > JX0 - 2 && x - 1 < JX1 + 2);
     if (!gap) {
       bc(x + 1, 0.13, 28, 3.6, 0.26, 0.5, 0xe8e2d4);
       bc(x + 1, 0.27, 28, 3.4, 0.04, 0.3, 0x5f8f3a);
     }
   }
-  sf(-100, 100, 27.75, 28.25, 0.26);
+  sf(-100, JX0 - 2, 27.75, 28.25, 0.26);
+  sf(JX1 + 2, 100, 27.75, 28.25, 0.26);
   for (const x of [-35, -20, -5, 10, 25, 40]) {
     bc(x, 3.5, 23.45, 0.22, 7, 0.22, 0x8a8a8a);
     bc(x, 6.8, 23.45, 0.1, 0.1, 1.4, 0x6b6b6b);
@@ -60,16 +67,16 @@ function buildStreet() {
     [-20, 1],
     [-20, -14],
     [20, -15],
-    [20, 3],
+    [-19, 8.5],
     [-21, 17],
-    [21, 17],
-    [-6, -17],
-    [9, -18],
+    [23.4, -17.5],
+    [-13.5, -17.5],
+    [10.6, -15.2],
     [-40, 20],
     [40, 20],
     [0, -40],
     [-44, -14],
-    [44, -12],
+    [38.6, -11],
   ])
     tree(x, z, 0.9 + R() * 0.4);
   for (const [x, z] of [
@@ -78,22 +85,15 @@ function buildStreet() {
     [-28, -15],
     [28, -17],
     [-17, -19],
-    [17, 9],
+    [16.4, -12],
   ])
     palm(x, z, 5 + ((R() * 2) | 0));
-  apt(-40, 42, 14, 10, 5, 0xf3d9a4, 0, -1);
-  apt(-23, 42, 14, 10, 6, 0xa8d5e2, 0, -1, ['med', 'mob', 'xer']);
-  apt(-6, 42, 14, 10, 4, 0xf4b6a6, 0, -1, ['swt', 'kir', 'sal']);
-  apt(11, 42, 14, 10, 5, 0xc8e6a0, 0, -1, ['bak', 'food']);
-  apt(28, 42, 14, 10, 6, 0xe8c3e0, 0, -1);
-  apt(45, 42, 14, 10, 4, 0xf0e6d2, 0, -1);
+  // (the shop row across the road is the market lane: zones/market-lane.js)
   apt(-32, -4, 14, 10, 5, 0xf4b6a6, 1, 0);
   apt(-32, 12, 12, 10, 4, 0xf3d9a4, 1, 0);
   apt(31, -6, 14, 10, 6, 0xa8d5e2, -1, 0);
   apt(31, 11, 12, 10, 4, 0xc8e6a0, -1, 0);
-  apt(-18, -27, 14, 10, 5, 0xe8c3e0, 0, 1);
-  apt(2, -27, 16, 10, 6, 0xf0e6d2, 0, 1);
-  apt(22, -27, 12, 10, 4, 0xf4b6a6, 0, 1);
+  // (Neelkanth Residency's towers and garden behind the office: zones/society-park.js)
   PROPS.wall(-24.8, -12, -24.8, 19, [3.6, 6.4], 'SHANTI KUNJ CHS');
   PROPS.wall(24.8, -14, 24.8, 19, [1.6, 4.4], 'SAI ASHIRWAD APTS');
   PROPS.wall(-28, -20.6, 30, -20.6, [-9.5, -6.5], 'NEELKANTH RESIDENCY');
@@ -104,8 +104,8 @@ function buildStreet() {
     R();
     R();
   } // (clouds removed: plain sky reads cleaner)
-  for (let x = -48; x <= 48; x += 4) bc(x, 0.5, -44, 0.15, 1, 0.15, 0xffffff);
-  box(-48, 0.75, -44.06, 48, 0.85, -43.94, 0xffffff);
+  for (let x = -48; x <= 48; x += 4) bc(x, 0.5, -66, 0.15, 1, 0.15, 0xffffff);
+  box(-48, 0.75, -66.06, 48, 0.85, -65.94, 0xffffff);
   // street life props
   PROPS.cart(
     4,
@@ -167,7 +167,7 @@ function buildStreet() {
     '#1d4ed8',
     '#ffffff',
   );
-  PROPS.busStop(-38, 33.6);
+  // (the bus stop moved to the junction: zones/junction.js)
   PROPS.cycle(1.5, 35.7);
   PROPS.cycle(2.3, 35.7);
   PROPS.cow(18, 0.26, 28);

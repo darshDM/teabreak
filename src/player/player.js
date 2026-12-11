@@ -16,6 +16,7 @@ import { HELD, buy } from './held.js';
 import { DLG, closeDlg, placeBubble, talk } from '../ui/dialogue.js';
 import { toast } from '../ui/hud.js';
 import { inCar, liftRequest } from '../world/lift.js';
+import { BOUNDS } from '../world/city.js';
 import { H, NF } from '../world/palette.js';
 
 // ---------- player ----------
@@ -204,8 +205,8 @@ function update(dt) {
       dzz = (-c * f - s * mx) * sp;
     if (!hits(P.x + dx, P.z, P.y)) P.x += dx;
     if (!hits(P.x, P.z + dzz, P.y)) P.z += dzz;
-    P.x = Math.max(-47, Math.min(47, P.x));
-    P.z = Math.max(-43, Math.min(52, P.z));
+    P.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, P.x));
+    P.z = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, P.z));
     const g = groundAt(P.x, P.z, P.y);
     if (P.y - g < 0.25 && P.vy <= 0) {
       P.y = g;

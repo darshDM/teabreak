@@ -1,4 +1,5 @@
 // Street and building props: trees, vehicles, apartments with shops, carts, walls, signs.
+import { defineAnchors } from '../core/anchors.js';
 import { bc, box, col, cols, lframe, mk, pend, pmark } from '../core/builders.js';
 import { R, pick, vary } from '../core/math.js';
 import { state } from '../core/state.js';
@@ -104,11 +105,83 @@ const SHOPKIND = {
   bak: ['IYENGAR BAKERY', '#7a4a24', '#ffe9a8'],
   food: ['CHINESE FAST FOOD', '#b91c1c', '#fde047'],
 };
+// Shops you can walk into: the counter runs along the left wall, shelves on the right and back.
+const WALKIN = new Set(['mob', 'xer', 'swt']);
+function shopAnchors(F, cu, uw, fr, sd, kind, walk) {
+  const face = Math.atan2(F.fx, F.fz),
+    side = Math.atan2(-F.fz, F.fx), // facing along +u (into the shop from the left wall)
+    at = (u, v, facing, extra) => {
+      const q = F.W(u, v);
+      return { x: q[0], z: q[1], facing, ...extra };
+    };
+  const a = {
+    [`market.${kind}.front`]: at(cu, fr + 1.2, face),
+    [`market.${kind}.keeper`]: walk ? at(cu - uw / 2 + 0.5, fr - 2.85, side) : at(cu, fr - 2.8, face),
+    [`market.${kind}.counter`]: walk ? at(cu - uw / 2 + 1.15, fr - 2.85, side) : at(cu, fr - 1.9, face),
+  };
+  if (walk) {
+    a[`market.${kind}.inside`] = at(cu + 0.3, fr - 2.6, face);
+    a[`market.${kind}.shelf`] = at(cu + uw / 2 - 0.35, fr - 2.9, side + Math.PI);
+    a[`market.${kind}.back`] = at(cu + 0.4, fr - sd + 0.95, face);
+  }
+  defineAnchors('market', a);
+}
+function walkInFittings(F, cu, uw, fr, sd, kind, ctr, pal) {
+  const L = cu - uw / 2,
+    Rt = cu + uw / 2,
+    cv = fr - 2.85;
+  // side counter (the keeper stands between it and the left wall)
+  F.b(L + 1.15, 0.5, cv, 0.55, 1, 3.1, ctr);
+  F.b(L + 1.15, 1.02, cv, 0.65, 0.04, 3.2, 0xe8e4dc);
+  F.c(L + 0.1, L + 1.45, 0, 1.1, fr - 4.75, fr - 1.2);
+  F.st(L + 0.5, cv, 1, 0, { noBadge: 1, sh: kind == 'swt' ? 0xffffff : undefined });
+  // shelves along the right wall
+  F.b(Rt - 0.4, 1.3, cv, 0.5, 2.6, 3.4, 0xb8a27e);
+  for (const y of [0.45, 1.05, 1.65, 2.25]) {
+    F.b(Rt - 0.42, y, cv, 0.5, 0.04, 3.3, 0xd8cbb0);
+    for (let v = cv - 1.5; v < cv + 1.5; v += 0.24)
+      if (R() < 0.85) {
+        const hh = 0.14 + R() * 0.12;
+        F.b(Rt - 0.45, y + 0.02 + hh / 2, v, 0.3, hh, 0.16, pick(pal));
+      }
+  }
+  F.c(Rt - 0.7, Rt, 0, 2.6, fr - 4.65, fr - 1.1);
+  if (kind == 'mob') {
+    for (let i = 0; i < 4; i++) {
+      F.b(L + 1.15, 1.05, cv - 1.1 + i * 0.6, 0.24, 0.02, 0.12, 0x111111);
+      F.b(L + 1.15, 1.062, cv - 1.1 + i * 0.6, 0.2, 0.004, 0.1, pick([0x6ec6ff, 0x8e44ad, 0x2fbf63]), 'b');
+    }
+    F.pl(sign('RECHARGE ₹199', 1.6, 0.3, '#ffcc33', '#1d4ed8'), cu + 0.4, 2.65, fr - sd + 0.08);
+  }
+  if (kind == 'xer') {
+    F.b(cu + 0.4, 0.6, fr - sd + 0.95, 0.9, 1.2, 0.75, 0xd8d8d8);
+    F.b(cu + 0.4, 1.23, fr - sd + 0.95, 0.92, 0.06, 0.77, 0x444a52);
+    F.c(cu - 0.1, cu + 0.9, 0, 1.3, fr - sd + 0.5, fr - sd + 1.4);
+    for (let i = 0; i < 3; i++) F.b(L + 1.15, 1.08, cv - 0.8 + i * 0.5, 0.22, 0.08 + i * 0.03, 0.3, 0xffffff);
+  }
+  if (kind == 'swt') {
+    F.b(L + 1.15, 1.25, cv, 0.55, 0.42, 3.0, GLASS, 'g');
+    const SW = [0xf39c12, 0xffffff, 0x9acd32, 0x8b4513, 0xff8fab];
+    for (let i = 0; i < 4; i++)
+      for (let j = 0; j < 6; j++)
+        F.b(
+          L + 1.04 + (j % 2) * 0.22,
+          1.12,
+          cv - 1.2 + i * 0.75 + ((j / 2) | 0) * 0.16,
+          0.12,
+          0.08,
+          0.12,
+          SW[i],
+        );
+  }
+}
 function shopUnit(F, cu, uw, fr, sd, kind) {
   const [name, bg, fg] = SHOPKIND[kind],
     w = uw - 0.35,
     cv = fr - 1.9,
-    sv = fr - sd + 0.35;
+    sv = fr - sd + 0.35,
+    walk = WALKIN.has(kind);
+  shopAnchors(F, cu, uw, fr, sd, kind, walk);
   F.pl(sign(name, uw - 0.3, 0.55, bg, fg), cu, 3.35, fr + 0.09);
   F.b(cu, 2.78, fr - 0.08, w, 0.28, 0.3, 0x9aa0a6);
   F.b(cu, 2.9, fr - 2.6, 0.9, 0.04, 0.08, 0xffffff, 'b');
@@ -122,13 +195,6 @@ function shopUnit(F, cu, uw, fr, sd, kind) {
     bak: 0xf2efe8,
     food: 0xb0b5ba,
   }[kind];
-  F.b(cu, 0.5, cv, w - 0.7, 1, 0.55, ctr);
-  F.b(cu, 1.02, cv, w - 0.6, 0.04, 0.65, 0xe8e4dc);
-  F.c(cu - uw / 2 + 0.1, cu + uw / 2 - 0.1, 0, 1.1, cv - 0.3, cv + 0.3);
-  F.st(cu, cv - 0.9, 0, 1, {
-    noBadge: 1,
-    sh: kind == 'food' || kind == 'bak' ? 0xffffff : undefined,
-  });
   const pal = {
     med: [0xffffff, 0xd6eaff, 0xc8f0d0, 0xffe0e0, 0x9ad0ff],
     mob: [0x111111, 0x2b2b2b, 0xffffff, 0x1d4ed8],
@@ -139,6 +205,16 @@ function shopUnit(F, cu, uw, fr, sd, kind) {
     bak: [0xd9a066, 0xf8e6b8, 0x8b4513, 0xffffff],
     food: [0xe23b3b, 0xf5c518, 0xffffff],
   }[kind];
+  if (walk) walkInFittings(F, cu, uw, fr, sd, kind, ctr, pal);
+  else {
+    F.b(cu, 0.5, cv, w - 0.7, 1, 0.55, ctr);
+    F.b(cu, 1.02, cv, w - 0.6, 0.04, 0.65, 0xe8e4dc);
+    F.c(cu - uw / 2 + 0.1, cu + uw / 2 - 0.1, 0, 1.1, cv - 0.3, cv + 0.3);
+    F.st(cu, cv - 0.9, 0, 1, {
+      noBadge: 1,
+      sh: kind == 'food' || kind == 'bak' ? 0xffffff : undefined,
+    });
+  }
   for (const y of [0.45, 1.1, 1.75, 2.35]) {
     F.b(cu, y, sv, w - 0.4, 0.04, 0.5, 0xd8cbb0);
     for (let u = cu - w / 2 + 0.35; u < cu + w / 2 - 0.3; u += 0.22)
@@ -151,20 +227,20 @@ function shopUnit(F, cu, uw, fr, sd, kind) {
     F.b(cu - w / 2 + 0.45, 2.35, fr + 0.02, 0.42, 0.13, 0.04, 0x1fbf4e, 'b');
     F.b(cu - w / 2 + 0.45, 2.35, fr + 0.02, 0.13, 0.42, 0.04, 0x1fbf4e, 'b');
   }
-  if (kind == 'mob') {
+  if (kind == 'mob' && !walk) {
     for (let i = 0; i < 4; i++) {
       F.b(cu - w / 2 + 0.7 + i * 0.6, 1.05, cv, 0.12, 0.02, 0.24, 0x111111);
       F.b(cu - w / 2 + 0.7 + i * 0.6, 1.062, cv, 0.1, 0.004, 0.2, pick([0x6ec6ff, 0x8e44ad, 0x2fbf63]), 'b');
     }
     F.pl(sign('RECHARGE ₹199', 1.6, 0.3, '#ffcc33', '#1d4ed8'), cu, 0.7, cv + 0.285);
   }
-  if (kind == 'xer') {
+  if (kind == 'xer' && !walk) {
     F.b(cu + w / 2 - 0.6, 0.6, cv - 1, 0.8, 1.2, 0.7, 0xd8d8d8);
     F.b(cu + w / 2 - 0.6, 1.23, cv - 1, 0.82, 0.06, 0.72, 0x444a52);
     for (let i = 0; i < 3; i++)
       F.b(cu - w / 2 + 0.8 + i * 0.5, 1.08, cv, 0.3, 0.08 + i * 0.03, 0.22, 0xffffff);
   }
-  if (kind == 'swt' || kind == 'bak') {
+  if ((kind == 'swt' && !walk) || kind == 'bak') {
     F.b(cu, 1.25, cv, w - 0.7, 0.42, 0.55, GLASS, 'g');
     const SW =
       kind == 'swt'
@@ -406,6 +482,24 @@ const PROPS = {
     }
   },
   disc: (x, z, r, c) => bc(x, 0.035, z, r, 0.01, r, c),
+  /** park / canteen bench; (fx, fz) = the way a sitter faces */
+  bench: (x, z, fx, fz, c = 0x8b5a2b) => {
+    const F = lframe(x, z, fx, fz);
+    F.b(0, 0.45, 0, 1.6, 0.06, 0.45, c);
+    F.b(0, 0.78, -0.22, 1.6, 0.36, 0.05, c);
+    for (const u of [-0.7, 0.7]) {
+      F.b(u, 0.22, 0, 0.06, 0.44, 0.4, 0x3a3f46);
+      F.b(u, 0.62, -0.22, 0.06, 0.6, 0.05, 0x3a3f46);
+    }
+    F.c(-0.8, 0.8, 0, 0.5, -0.25, 0.25);
+  },
+  /** street / park lamp post */
+  lamp: (x, z, h = 4.2) => {
+    bc(x, h / 2, z, 0.14, h, 0.14, 0x5b6068);
+    bc(x, h + 0.06, z, 0.5, 0.12, 0.5, 0x3a3f46);
+    bc(x, h - 0.04, z, 0.36, 0.06, 0.36, 0xfff7d6, 'b');
+    col(x - 0.1, x + 0.1, 0, h, z - 0.1, z + 0.1);
+  },
 };
 function dog(x, z) {
   const B2 = 0xb5793e;

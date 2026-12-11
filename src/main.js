@@ -1,5 +1,6 @@
 // Boot + frame loop. Imports every system and runs them each frame in a fixed order.
 import './style.css';
+import { PROPLIST } from './core/builders.js';
 import { attack } from './core/combat.js';
 import { RAGS } from './core/physics.js';
 import { ACTORS } from './core/state.js';
@@ -20,7 +21,7 @@ import { R, pick } from './core/math.js';
 import { emitters, stepParticles } from './core/particles.js';
 import { physInit, stepPhys } from './core/physics.js';
 import { resize } from './core/resize.js';
-import { clockMeshes, state } from './core/state.js';
+import { PEOPLE, clockMeshes, state } from './core/state.js';
 import { spawnCleaner, updWet } from './legacy/cleaner.js';
 import { updMos } from './legacy/mosquito.js';
 import { updPlayer } from './player/hands.js';
@@ -225,6 +226,8 @@ function exposeDebug() {
     P,
     attack,
     ACTORS,
+    PEOPLE,
+    PROPLIST,
     get BOSSA() {
       return BOSSA;
     },

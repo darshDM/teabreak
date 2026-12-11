@@ -1,13 +1,17 @@
 // Box collision for walkers and the floor height under a point.
-import { cols, surf } from './builders.js';
+import { forColsNear, surf } from './builders.js';
 
 function hitsS(x, z, y) {
   const r = 0.28,
     y0 = y + 0.35,
     y1 = y + 1.75;
-  for (const c of cols)
-    if (x + r > c[0] && x - r < c[1] && z + r > c[4] && z - r < c[5] && y1 > c[2] && y0 < c[3]) return true;
-  return false;
+  return forColsNear(
+    x - r,
+    x + r,
+    z - r,
+    z + r,
+    (c) => x + r > c[0] && x - r < c[1] && z + r > c[4] && z - r < c[5] && y1 > c[2] && y0 < c[3],
+  );
 }
 
 function floorUnder(x, y, z) {

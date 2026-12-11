@@ -25,8 +25,55 @@ const box = (x0, y0, z0, x1, y1, z1, c, k = 'l') =>
   ]);
 const bc = (x, y, z, w, h, d, c, k) =>
   box(x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2, c, k);
-const col = (x0, x1, y0, y1, z0, z1) =>
-  cols.push([Math.min(x0, x1), Math.max(x0, x1), y0, y1, Math.min(z0, z1), Math.max(z0, z1)]) - 1;
+// Colliders are also indexed in a 4 m grid on x/z so "what is near me" is cheap in a big city.
+// A collider may change its y range (lift doors, broken things) but never its x/z footprint.
+const CELL = 4,
+  GRID = new Map(),
+  WIDE = []; // colliders too big for the grid (always checked)
+const gk = (i, j) => (i + 4096) * 8192 + (j + 4096);
+const col = (x0, x1, y0, y1, z0, z1) => {
+  const ci = cols.push([Math.min(x0, x1), Math.max(x0, x1), y0, y1, Math.min(z0, z1), Math.max(z0, z1)]) - 1,
+    c = cols[ci];
+  const i0 = Math.floor(c[0] / CELL),
+    i1 = Math.floor(c[1] / CELL),
+    j0 = Math.floor(c[4] / CELL),
+    j1 = Math.floor(c[5] / CELL);
+  if ((i1 - i0 + 1) * (j1 - j0 + 1) > 256) WIDE.push(ci);
+  else
+    for (let i = i0; i <= i1; i++)
+      for (let j = j0; j <= j1; j++) {
+        const k = gk(i, j);
+        const a = GRID.get(k);
+        if (a) a.push(ci);
+        else GRID.set(k, [ci]);
+      }
+  return ci;
+};
+let stamp = 0;
+const seen = [];
+/**
+ * Call fn(c, index) for every collider whose x/z footprint may touch the rectangle
+ * [x0,x1] x [z0,z1]. Stops early and returns true as soon as fn returns true.
+ */
+function forColsNear(x0, x1, z0, z1, fn) {
+  stamp++;
+  for (const ci of WIDE) if (fn(cols[ci], ci)) return true;
+  const i0 = Math.floor(x0 / CELL),
+    i1 = Math.floor(x1 / CELL),
+    j0 = Math.floor(z0 / CELL),
+    j1 = Math.floor(z1 / CELL);
+  for (let i = i0; i <= i1; i++)
+    for (let j = j0; j <= j1; j++) {
+      const a = GRID.get(gk(i, j));
+      if (a)
+        for (const ci of a) {
+          if (seen[ci] === stamp) continue;
+          seen[ci] = stamp;
+          if (fn(cols[ci], ci)) return true;
+        }
+    }
+  return false;
+}
 const PST = [];
 const pcol = (x0, x1, y0, y1, z0, z1) =>
   PST.push([Math.min(x0, x1), Math.max(x0, x1), y0, y1, Math.min(z0, z1), Math.max(z0, z1)]);
@@ -107,6 +154,8 @@ function lframe(x, z, fx, fz) {
     W = (u, v) => [x + rx * u + fx * v, z + rz * u + fz * v];
   return {
     W,
+    fx,
+    fz,
     b: (u, y, v, w, h, d, c, k) => {
       const q = W(u, v);
       bc(q[0], y, q[1], al ? w : d, h, al ? d : w, c, k);
@@ -127,4 +176,22 @@ function lframe(x, z, fx, fz) {
   };
 }
 
-export { B, PROPLIST, PST, SCRN, bc, box, col, cols, lframe, mk, pcol, pend, pmark, scr, sf, surf };
+export {
+  B,
+  PROPLIST,
+  PST,
+  SCRN,
+  bc,
+  box,
+  col,
+  cols,
+  forColsNear,
+  lframe,
+  mk,
+  pcol,
+  pend,
+  pmark,
+  scr,
+  sf,
+  surf,
+};

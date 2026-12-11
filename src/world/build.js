@@ -6,7 +6,11 @@ import { TC } from '../core/math.js';
 import { IM, state } from '../core/state.js';
 import { atlasTex, drawAtlas } from './screens.js';
 import { buildYourDesk } from './your-desk.js';
+import { buildCampus } from './zones/campus.js';
+import { buildJunction } from './zones/junction.js';
 import { buildStreet } from './zones/main-street.js';
+import { buildMarket } from './zones/market-lane.js';
+import { buildPark } from './zones/society-park.js';
 import { buildOffices, buildStairsAndLift, buildTowerShell } from './zones/office-tower.js';
 
 function flushScreens() {
@@ -60,16 +64,39 @@ function flushScreens() {
   state.SCRG = sg;
   drawAtlas(0, false);
 }
+// Static boxes are drawn as instanced meshes, one per 32 m chunk and material, each with real bounds
+// so the renderer skips chunks behind the camera (phones!). Old code still addresses a box by its
+// global index in B.l / B.b / B.g (props, people): IM.l etc. are proxies that map index -> chunk.
+const CHUNK = 32;
+class ChunkedInstances {
+  constructor() {
+    this.where = []; // global index -> [mesh, local index]
+    this.meshes = [];
+    const dirty = (this.dirty = new Set());
+    this.instanceMatrix = {
+      set needsUpdate(v) {
+        if (v) for (const m of dirty) m.instanceMatrix.needsUpdate = true;
+        dirty.clear();
+      },
+    };
+  }
+  setMatrixAt(i, M) {
+    const w = this.where[i];
+    if (!w) return;
+    w[0].setMatrixAt(w[1], M);
+    this.dirty.add(w[0]);
+  }
+  getMatrixAt(i, M) {
+    const w = this.where[i];
+    if (w) w[0].getMatrixAt(w[1], M);
+    return M;
+  }
+}
 function flushInstances() {
-  // ----- flush instanced boxes -----
   const geo = new THREE.BoxGeometry(1, 1, 1),
     mats = {
-      l: new THREE.MeshLambertMaterial({
-        color: 0xffffff,
-      }),
-      b: new THREE.MeshBasicMaterial({
-        color: 0xffffff,
-      }),
+      l: new THREE.MeshLambertMaterial({ color: 0xffffff }),
+      b: new THREE.MeshBasicMaterial({ color: 0xffffff }),
       g: new THREE.MeshLambertMaterial({
         color: 0xffffff,
         transparent: true,
@@ -80,31 +107,61 @@ function flushInstances() {
   const M = new THREE.Matrix4(),
     Q = new THREE.Quaternion(),
     Pv = new THREE.Vector3(),
-    Sv = new THREE.Vector3();
+    Sv = new THREE.Vector3(),
+    bb = new THREE.Box3(),
+    v0 = new THREE.Vector3(),
+    v1 = new THREE.Vector3();
   for (const k in B) {
     const a = B[k];
     if (!a.length) continue;
-    const im = new THREE.InstancedMesh(geo, mats[k], a.length);
-    a.forEach((e2, i) => {
-      Pv.set(e2[0], e2[1], e2[2]);
-      Sv.set(e2[3] || 0.001, e2[4] || 0.001, e2[5] || 0.001);
-      M.compose(Pv, Q, Sv);
-      im.setMatrixAt(i, M);
-      TC.setHex(e2[6]);
-      im.setColorAt(i, TC);
+    const proxy = new ChunkedInstances();
+    const buckets = new Map();
+    a.forEach((e, i) => {
+      const key =
+        Math.max(e[3], e[5]) > CHUNK ? 'big' : Math.floor(e[0] / CHUNK) + ',' + Math.floor(e[2] / CHUNK);
+      let list = buckets.get(key);
+      if (!list) buckets.set(key, (list = []));
+      list.push(i);
     });
-    im.frustumCulled = false;
-    if (k == 'g') im.renderOrder = 2;
-    if (k == 'l') {
-      im.castShadow = true;
-      im.receiveShadow = true;
+    for (const list of buckets.values()) {
+      // own geometry object (sharing the buffers) so each chunk can carry its own bounding sphere
+      const g = new THREE.BufferGeometry();
+      for (const n of ['position', 'normal', 'uv']) g.setAttribute(n, geo.attributes[n]);
+      g.setIndex(geo.index);
+      const im = new THREE.InstancedMesh(g, mats[k], list.length);
+      bb.makeEmpty();
+      list.forEach((i, j) => {
+        const e = a[i];
+        Pv.set(e[0], e[1], e[2]);
+        Sv.set(e[3] || 0.001, e[4] || 0.001, e[5] || 0.001);
+        M.compose(Pv, Q, Sv);
+        im.setMatrixAt(j, M);
+        TC.setHex(e[6]);
+        im.setColorAt(j, TC);
+        bb.expandByPoint(v0.set(e[0] - e[3] / 2, e[1] - e[4] / 2, e[2] - e[5] / 2));
+        bb.expandByPoint(v1.set(e[0] + e[3] / 2, e[1] + e[4] / 2, e[2] + e[5] / 2));
+        proxy.where[i] = [im, j];
+      });
+      g.boundingBox = bb.clone();
+      g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
+      im.frustumCulled = true;
+      if (k == 'g') im.renderOrder = 2;
+      if (k == 'l') {
+        im.castShadow = true;
+        im.receiveShadow = true;
+      }
+      scene.add(im);
+      proxy.meshes.push(im);
     }
-    scene.add(im);
-    IM[k] = im;
+    IM[k] = proxy;
   }
 }
 function build() {
   buildStreet();
+  buildMarket();
+  buildCampus();
+  buildPark();
+  buildJunction();
   buildTowerShell();
   buildStairsAndLift();
   buildOffices();
