@@ -52,7 +52,8 @@ export default defineEntity({
 `build` and the hooks receive `self`: `uid, id, def, at` (the anchor with any extra fields),
 `x, y, z, yaw` (placement), `group` (a THREE.Group already at the anchor and rotated to its facing),
 `hp, hpMax, stage, broken, alive, t` (seconds alive), `colliders`, `box` (world bounds),
-`lastHit`, and **`data`: put your own state here.**
+`lastHit`, and **`data`: put your own state here.** Set `self.value` in `build` to give one
+instance its own price (the glass partition scales its price by panel size).
 
 ## Local space
 

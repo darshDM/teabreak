@@ -34,7 +34,7 @@ export function hurt(self, hit) {
   if (def.onHit) def.onHit(ctx, self, hit);
   if (self.stage !== was && def.onStage) def.onStage(ctx, self, self.stage, hit);
   if (self.hp <= 0 && !self.broken) breakEntity(self, hit);
-  else if (dmg > 0) relieve(def.hitRelief, def.hitValue ?? Math.round(def.value * 0.02));
+  else if (dmg > 0) relieve(def.hitRelief, def.hitValue ?? Math.round((self.value ?? def.value) * 0.02));
   return true;
 }
 
@@ -46,7 +46,7 @@ export function breakEntity(self, hit = { kind: 'script', power: 1 }) {
   if (!self.def.keepCollidersOnBreak) for (const ci of self.colliders) disableCollider(ci);
   if (self.def.onBreak) self.def.onBreak(ctx, self, hit);
   score.breaks++;
-  relieve(self.def.relief, self.def.value, self.def.label || null);
+  relieve(self.def.relief, self.value ?? self.def.value, self.def.label || null); // self.value: per-instance price (set in build)
 }
 
 /** Called by physics when a dynamic body (prop, ragdoll part, thrown item, debris) hits an entity collider. */

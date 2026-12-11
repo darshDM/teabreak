@@ -114,6 +114,8 @@ export interface Entity {
   t: number;
   box: THREE_NS.Box3;
   lastHit?: Hit;
+  /** per-instance price: set it in build() to override def.value (e.g. glass scaled by size) */
+  value?: number;
 }
 
 export interface Ctx {

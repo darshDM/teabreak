@@ -53,7 +53,7 @@ for (const id of entityIds()) {
         kind: 'object',
         broken: s.broken,
         finite: Number.isFinite(s.hpMax),
-        value: s.def.value,
+        value: s.value ?? s.def.value, // per-instance price if build() set one
         bill: d.score.bill - bill0,
       };
     });

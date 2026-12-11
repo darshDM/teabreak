@@ -32,7 +32,26 @@ import { lrng } from '../screens.js';
 
 // Named spots for entities in this zone (see src/core/anchors.js for the facing convention).
 // y is the floor height: floor k stands at y = k * H (H = 4).
+// Glass walls of the meeting rooms (floors 1, 3) and the boss cabin (floor 2): five panels each.
+// Front wall z = 4 (door gap x -9.6..-8.4), side wall x = -7. w, h = panel size; blinds in the cabin.
+function glassPanels(k, room) {
+  const y = k * 4,
+    p = `office.f${k}.${room}.glass-`,
+    blinds = room === 'cabin';
+  return {
+    [p + 'front-a']: { x: -13.65, y, z: 4, facing: Math.PI, w: 2.7, h: 3.75, blinds },
+    [p + 'front-b']: { x: -10.95, y, z: 4, facing: Math.PI, w: 2.7, h: 3.75, blinds },
+    [p + 'front-c']: { x: -7.7, y, z: 4, facing: Math.PI, w: 1.4, h: 3.75, blinds },
+    [p + 'side-a']: { x: -7, y, z: 5.465, facing: Math.PI / 2, w: 2.93, h: 3.75 },
+    [p + 'side-b']: { x: -7, y, z: 8.39, facing: Math.PI / 2, w: 2.92, h: 3.75 },
+  };
+}
 defineAnchors('office', {
+  ...glassPanels(1, 'meeting'),
+  ...glassPanels(2, 'cabin'),
+  ...glassPanels(3, 'meeting'),
+  'office.f1.meeting': { x: -11, y: 4, z: 7, x0: -15, x1: -7, z0: 4, z1: 10 },
+  'office.f3.meeting': { x: -11, y: 12, z: 7, x0: -15, x1: -7, z0: 4, z1: 10 },
   'office.f2.cabin': { x: -11, y: 8, z: 7, x0: -15, x1: -7, z0: 4, z1: 10 }, // area of Khanna sir's cabin
   'office.f2.cabin.boss': { x: -11, y: 8, z: 8.15, facing: Math.PI },
   'office.f2.printer': { x: -6.4, y: 8, z: 4.75, facing: Math.PI },
@@ -517,19 +536,9 @@ function buildOffices() {
     }
     // meeting room (Floor 2: manager's cabin)
     if (k == 2) {
-      for (const [s0, s1] of [
-        [-15, -9.6],
-        [-8.4, -7],
-      ]) {
-        box(s0, b, 3.97, s1, b + 3.75, 4.03, GLASS, 'g');
-        col(s0, s1, b, b + H, 3.9, 4.1);
-      }
-      box(-7.03, b, 4, -6.97, b + 3.75, 9.85, GLASS, 'g');
-      col(-7.1, -6.9, b, b + H, 4, 9.9);
+      // glass walls: glass-partition entities at office.f<k>.<room>.glass-* (see defineAnchors above)
       box(-15, b + 3.65, 3.94, -7, b + 3.75, 4.06, DARK);
       box(-7.06, b + 3.65, 4, -6.94, b + 3.75, 9.85, DARK);
-      for (let x = -14.8; x < -7.2; x += 0.25)
-        if (x < -9.7 || x > -8.3) bc(x, b + 2.2, 4.0, 0.12, 1.6, 0.02, 0xe8e4dc);
       bc(-11, b + 0.74, 7.3, 2.6, 0.08, 1.1, 0x5a3a22);
       bc(-11, b + 0.37, 6.8, 2.6, 0.7, 0.06, 0x4a2e1a);
       bc(-12.25, b + 0.37, 7.3, 0.08, 0.7, 1.1, 0x4a2e1a);
@@ -580,15 +589,7 @@ function buildOffices() {
         b,
       };
     } else {
-      for (const [s0, s1] of [
-        [-15, -9.6],
-        [-8.4, -7],
-      ]) {
-        box(s0, b, 3.97, s1, b + 3.75, 4.03, GLASS, 'g');
-        col(s0, s1, b, b + H, 3.9, 4.1);
-      }
-      box(-7.03, b, 4, -6.97, b + 3.75, 9.85, GLASS, 'g');
-      col(-7.1, -6.9, b, b + H, 4, 9.9);
+      // glass walls: glass-partition entities at office.f<k>.<room>.glass-* (see defineAnchors above)
       box(-15, b + 3.65, 3.94, -7, b + 3.75, 4.06, DARK);
       box(-7.06, b + 3.65, 4, -6.94, b + 3.75, 9.85, DARK);
       bc(-11, b + 0.74, 7, 3.6, 0.06, 1.4, WOOD);

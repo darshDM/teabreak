@@ -19,7 +19,7 @@ defineAnchors('campus', {
   'campus.gate.guard': { x: 20.0, z: 17.4, facing: -Math.PI / 2 }, // guard stands at his cabin window
   'campus.gate.cabin': { x: 21.6, z: 17.6, facing: -Math.PI / 2 },
   // parking: cars nose-in towards the east wall, facing = +x
-  'campus.parking.boss-slot': { x: 22.3, z: BAY_Z[0], facing: Math.PI / 2 },
+  'campus.parking.boss-slot': { x: 22.3, z: BAY_Z[0], facing: -Math.PI / 2 }, // reverse-parked, nose out (of course)
   ...Object.fromEntries(
     BAY_Z.slice(1).map((z, i) => [`campus.parking.bay-${i + 2}`, { x: 22.3, z, facing: Math.PI / 2 }]),
   ),
