@@ -1,14 +1,19 @@
 // Punch / slap: target picking in front of the camera and hit dispatch.
+// Order: mosquito swat -> the entity you are looking at (ctx entities, see registry.js) ->
+// the nearest legacy person / prop in front of you. Every hit reports to the stress meter.
+import * as THREE from 'three';
 import { convert, makeStars } from './actors.js';
 import { thud } from './audio.js';
 import { PROPLIST } from './builders.js';
+import { hurt, hurtPerson } from './damage.js';
 import { R } from './math.js';
 import { launchProp } from './physics.js';
 import { ragdoll } from './ragdoll.js';
 import { react } from './reactions.js';
+import { pickEntity } from './registry.js';
+import { relieve } from './score.js';
 import { ACTORS, PEOPLE, state } from './state.js';
 import { swatMos } from '../legacy/mosquito.js';
-import { hitPrinter } from '../legacy/printer.js';
 import { HELD } from '../player/held.js';
 import { P } from '../player/player.js';
 import { DLG } from '../ui/dialogue.js';
@@ -50,6 +55,7 @@ function findTarget() {
     if (sc < bs) {
       bs = sc;
       best = obj;
+      bestD = d;
     }
   };
   for (const a of ACTORS) if (a.st == 'ok' || a.st == 'hit') test(a.x, a.b + 1.15, a.z, a.b, a);
@@ -63,6 +69,23 @@ function findTarget() {
     }
   return best;
 }
+let bestD = 0;
+
+/** Damage-bill value (₹) of legacy props sent flying. Entities carry their own `value`. */
+const PROP_VALUE = {
+  monitor: 9000,
+  keyboard: 800,
+  chair: 4500,
+  plant: 1200,
+  bin: 300,
+  tiffin: 250,
+  bottle: 40,
+  glass: 60,
+  paper: 5,
+};
+
+const _eye = new THREE.Vector3(),
+  _dir = new THREE.Vector3();
 let lastHand = -1;
 function attack(kind) {
   if (P.sit || DLG || state.atkCool > 0) return;
@@ -81,8 +104,24 @@ function attack(kind) {
   };
 }
 function doHit(kind) {
-  if (swatMos(kind) || hitPrinter(kind)) return;
+  if (swatMos(kind)) return;
+  const cp = Math.cos(P.pitch),
+    fwd = [-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp];
+  bestD = 1e9;
   const tg = findTarget();
+  const ent = pickEntity(_eye.set(P.x, P.y + 1.6, P.z), _dir.set(fwd[0], fwd[1], fwd[2]), 2.3);
+  if (ent && (!tg || ent.distance < bestD + 0.25)) {
+    const self = ent.self;
+    if (self.def.noHit) {
+      thud('miss');
+      if (self.def.noHit !== true) toast(self.def.noHit);
+      return;
+    }
+    thud(kind);
+    P.shake = kind == 'punch' ? 0.05 : 0.03;
+    hurt(self, { kind, power: 1, dir: fwd, point: ent.point, by: 'player' });
+    return;
+  }
   if (!tg) {
     thud('miss');
     return;
@@ -99,6 +138,7 @@ function doHit(kind) {
     thud(kind);
     P.shake = 0.04;
     launchProp(tg, dir, kind);
+    relieve(1.2, PROP_VALUE[tg.kind] ?? 500);
     return;
   }
   const wasSeated = !tg.root && tg.seat;
@@ -130,6 +170,7 @@ function doHit(kind) {
       a.t = 0;
     }
     react(a, 'hit');
+    personHit(a, kind, [dx, 0, dz], true);
     return;
   }
   a.yaw = Math.atan2(-dx, -dz);
@@ -152,6 +193,13 @@ function doHit(kind) {
     a.flail = 1;
   }
   react(a, a.hp <= 0 ? 'down' : 'hit');
+  personHit(a, kind, [dx, 0, dz], a.hp <= 0);
+}
+
+/** Stress relief for hitting a person; person entities also get their own onHit(). */
+function personHit(a, kind, dir, down) {
+  if (a.entity) hurtPerson(a.entity, { kind, power: 1, dir, by: 'player', down }, down);
+  else relieve(down ? 3 : 1, 0);
 }
 
 export { attack, doHit };

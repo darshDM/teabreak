@@ -1,6 +1,7 @@
 // HUD helpers: toast line and the yellow pop-up over someone's head.
 import { $ } from '../core/dom.js';
 import { cam } from '../core/engine.js';
+import { setScoreToast } from '../core/score.js';
 import { VH, VW } from '../core/view.js';
 import { BV } from './dialogue.js';
 
@@ -40,5 +41,7 @@ function placePop() {
   el.style.left = Math.max(60, Math.min(VW - 60, (BV.x * 0.5 + 0.5) * VW)) + 'px';
   el.style.top = Math.max(40, (-BV.y * 0.5 + 0.5) * VH) + 'px';
 }
+
+setScoreToast(toast);
 
 export { placePop, pop, toast };

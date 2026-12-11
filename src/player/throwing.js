@@ -9,7 +9,9 @@ import { R, pick } from '../core/math.js';
 import { UB } from '../core/mesh.js';
 import { emit } from '../core/particles.js';
 import { PW, impactSound, pmat, statics } from '../core/physics.js';
+import { hurtPerson } from '../core/damage.js';
 import { react } from '../core/reactions.js';
+import { relieve } from '../core/score.js';
 import { ACTORS, PEOPLE, state } from '../core/state.js';
 import { V, chaiG, cigG, shardM } from './hands.js';
 import { HELD } from './held.js';
@@ -116,6 +118,7 @@ function releaseThrow(type) {
   body.position.set(wp.x, wp.y, wp.z);
   body.velocity.set(f[0] * sp, f[1] * sp + 2, f[2] * sp);
   body.linearDamping = 0.01;
+  body.thrown = type; // entities hit by it take 'throw' damage (core/damage.js impactEntity)
   PW.addBody(body);
   statics(wp.x, P.y, wp.z);
   const th = {
@@ -181,6 +184,8 @@ function thrownHits(th) {
     a.flail = 1;
     a.yaw = Math.atan2(P.x - a.x, P.z - a.z);
     react(a, th.type);
+    if (a.entity) hurtPerson(a.entity, { kind: 'throw', power: 1, by: 'throw', item: th.type }, false);
+    else relieve(1.5, 0);
   } else {
     const ps = {
       x: who.x,

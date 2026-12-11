@@ -2,6 +2,7 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { ZM } from './actors.js';
+import { impactEntity } from './damage.js';
 import { B, PROPLIST, PST, cols } from './builders.js';
 import { scene } from './engine.js';
 import { gb } from './mesh.js';
@@ -81,6 +82,20 @@ function sbox(c) {
   );
   b.position.set((c[0] + c[1]) / 2, (c[2] + c[3]) / 2, (c[4] + c[5]) / 2);
   PW.addBody(b);
+  return b;
+}
+// cannon bodies created for entries of cols (so an entity can remove its collider when it breaks)
+const SBODY = new Map();
+/** Remove collider ci from player/walker collision and from the physics world. */
+function disableCollider(ci) {
+  const c = cols[ci];
+  if (!c) return;
+  c[2] = -99;
+  c[3] = -98;
+  const b = SBODY.get(ci);
+  if (b && PW) PW.removeBody(b);
+  SBODY.delete(ci);
+  ADDED.delete(ci);
 }
 function statics(x, y, z) {
   if (!PW) return;
@@ -101,7 +116,9 @@ function statics(x, y, z) {
     if (c.dyn || ADDED.has(i) || c[2] < -50) return;
     if (near(c)) {
       ADDED.add(i);
-      sbox(c);
+      const b = sbox(c);
+      SBODY.set(i, b);
+      if (c.owner) b.entity = c.owner;
     }
   });
   PST.forEach((c, i) => {
@@ -113,6 +130,7 @@ function statics(x, y, z) {
 }
 function impactSound(e) {
   const v = Math.abs(e.contact.getImpactVelocityAlongNormal());
+  if (e.body && e.body.entity && v > 2.5) impactEntity(e.body.entity, v, e.target || null);
   const now = performance.now();
   if (v < 1.6 || now - lastThud < 70 || !state.AC2) return;
   lastThud = now;
@@ -347,4 +365,4 @@ function stepPhys(dt) {
 
 // ---------- throwing: glass shatters + chai splash, cigarette keeps smouldering ----------
 
-export { PW, RAGS, impactSound, launchProp, physInit, pmat, statics, stepPhys };
+export { PW, RAGS, disableCollider, impactSound, launchProp, physInit, pmat, statics, stepPhys };

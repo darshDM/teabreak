@@ -5,11 +5,12 @@ import { hitsS } from '../core/collision.js';
 import { $ } from '../core/dom.js';
 import { cam, sun } from '../core/engine.js';
 import { JL, JR, SENS, curve, dz, keys, si } from '../core/input.js';
+import { ctx } from '../core/ctx.js';
+import { entityOptions, runEntityAction } from '../core/registry.js';
 import { pScale } from '../core/resize.js';
 import { ACTORS, NPCS, state } from '../core/state.js';
 import { layout } from '../core/view.js';
 import { SLIP, slipCam } from '../legacy/cleaner.js';
-import { PRN, printJob } from '../legacy/printer.js';
 import { atkCam } from './hands.js';
 import { HELD, buy } from './held.js';
 import { DLG, closeDlg, placeBubble, talk } from '../ui/dialogue.js';
@@ -71,7 +72,7 @@ function doAct(a) {
       'Lift aa rahi hai… abhi ' + (state.LIFT.floor ? 'floor ' + state.LIFT.floor : 'ground') + ' pe hai',
     );
   } else if (a.startsWith('lf')) liftRequest(+a.slice(2));
-  else if (a == 'print') printJob();
+  else if (a.startsWith('ent:')) runEntityAction(ctx, a);
 }
 function options() {
   const o = [];
@@ -116,8 +117,7 @@ function options() {
           : 'Call lift',
       ]);
   }
-  if (Math.abs(P.y - PRN.b) < 0.4 && Math.hypot(P.x - PRN.x, P.z - PRN.z) < 1.6)
-    o.push(['print', PRN.st == 'jam' ? 'Print (jammed)' : PRN.st == 'busy' ? 'Printing…' : 'Print']);
+  o.push(...entityOptions(ctx));
   NEARN = null;
   let bd = 2;
   for (const n of NPCS) {

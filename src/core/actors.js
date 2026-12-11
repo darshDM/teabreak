@@ -6,11 +6,7 @@ import { doHit } from './combat.js';
 import { scene } from './engine.js';
 import { R, lerp } from './math.js';
 import { gb } from './mesh.js';
-import { say2 } from './reactions.js';
 import { ACTORS, IM, NPCS, state } from './state.js';
-import { P } from '../player/player.js';
-import { pop } from '../ui/hud.js';
-import { BOSSA } from '../world/boss.js';
 
 function makeBody(c, o = {}) {
   const root = new THREE.Group(),
@@ -220,57 +216,8 @@ function updActors(dt) {
       a.npc.z = a.z;
       a.npc.tag.position.set(a.x, a.b + 2.05 - 1.9 * fall, a.z);
     }
-    if (
-      a.boss &&
-      a.st == 'ok' &&
-      state.CABIN &&
-      P.x > state.CABIN.x0 &&
-      P.x < state.CABIN.x1 &&
-      P.z > state.CABIN.z0 &&
-      P.z < state.CABIN.z1 &&
-      Math.abs(P.y - a.b) < 0.5
-    ) {
-      const dx = P.x - a.x,
-        dz = P.z - a.z,
-        d = Math.hypot(dx, dz);
-      a.yaw = Math.atan2(dx, dz);
-      if (d > 1.15) {
-        const sp = 0.9 * dt,
-          nx = a.x + (dx / d) * sp,
-          nz = a.z + (dz / d) * sp;
-        let mv = 0;
-        if (!hitsS(nx, a.z, a.b)) {
-          a.x = nx;
-          mv = 1;
-        }
-        if (!hitsS(a.x, nz, a.b)) {
-          a.z = nz;
-          mv = 1;
-        }
-        a.ph = (a.ph || 0) + dt * 6 * mv;
-        const s3 = Math.sin(a.ph) * 0.5 * mv;
-        a.legs[0].rotation.x = s3;
-        a.legs[1].rotation.x = -s3;
-      } else {
-        a.legs[0].rotation.x *= 0.8;
-        a.legs[1].rotation.x *= 0.8;
-      }
-    }
     a.root.position.set(a.x, a.b, a.z);
     a.root.rotation.y = a.yaw;
-  }
-  if (
-    state.CABIN &&
-    !state.CABIN.greeted &&
-    P.x > state.CABIN.x0 &&
-    P.x < state.CABIN.x1 &&
-    P.z > state.CABIN.z0 &&
-    P.z < state.CABIN.z1 &&
-    Math.abs(P.y - state.CABIN.b) < 0.5 &&
-    BOSSA
-  ) {
-    state.CABIN.greeted = 1;
-    pop(BOSSA, say2(BOSSA, 'boss', 'b6'));
   }
 }
 

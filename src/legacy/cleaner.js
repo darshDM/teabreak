@@ -117,4 +117,4 @@ function slipCam() {
 
 // the shared printer on Floor 2
 
-export { CLEANER, SLIP, slipCam, spawnCleaner, updWet };
+export { WET, CLEANER, SLIP, slipCam, spawnCleaner, updWet };

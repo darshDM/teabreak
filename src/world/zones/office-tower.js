@@ -1,10 +1,10 @@
 // Office tower zone: Blockworks, 4 floors, stairs, lift shaft, desks, cabin, pantry.
+import { defineAnchors } from '../../core/anchors.js';
 import { bc, box, col, cols, pcol, pend, pmark, scr, sf } from '../../core/builders.js';
 import { R, pick, vary } from '../../core/math.js';
 import { LIFTDOORS, STEAMS, clockMeshes, state } from '../../core/state.js';
 import { canvasPlane, carpets, ceil, edgeM, place, roofM, sign, slab } from '../../core/textures.js';
 import { TALK } from '../../data/dialogue.js';
-import { buildPrinter } from '../../legacy/printer.js';
 import {
   CHAI,
   CONC,
@@ -29,6 +29,14 @@ import {
 import { handAt, npc, seated, standing } from '../people.js';
 import { plant } from '../props.js';
 import { lrng } from '../screens.js';
+
+// Named spots for entities in this zone (see src/core/anchors.js for the facing convention).
+// y is the floor height: floor k stands at y = k * H (H = 4).
+defineAnchors('office', {
+  'office.f2.cabin': { x: -11, y: 8, z: 7, x0: -15, x1: -7, z0: 4, z1: 10 }, // area of Khanna sir's cabin
+  'office.f2.cabin.boss': { x: -11, y: 8, z: 8.15, facing: Math.PI },
+  'office.f2.printer': { x: -6.4, y: 8, z: 4.75, facing: Math.PI },
+});
 
 function buildTowerShell() {
   // ----- building shell -----
@@ -682,7 +690,6 @@ function buildOffices() {
       standing(5, b, 7.2, 0, -1);
     }
   }
-  buildPrinter();
   {
     const x = -12.9,
       z = 3;

@@ -8,6 +8,11 @@ import { throwItem } from './player/throwing.js';
 import { buy, HELD } from './player/held.js';
 import { doAct } from './player/player.js';
 import { updActors } from './core/actors.js';
+import { ctx } from './core/ctx.js';
+import { breakEntity, hurt } from './core/damage.js';
+import { debris, updDebris } from './core/debris.js';
+import { ENTITY_DEFS, INSTANCES, loadEntityDefs, spawn, spawnAll, updEntities } from './core/registry.js';
+import { renderScore, score } from './core/score.js';
 import { loadReact, loadVoices } from './core/audio.js';
 import { $ } from './core/dom.js';
 import { cam, renderer, scene } from './core/engine.js';
@@ -23,7 +28,6 @@ import { updItem } from './player/held.js';
 import { P, update } from './player/player.js';
 import { placePop } from './ui/hud.js';
 import { updAmb } from './world/ambience.js';
-import { spawnBoss } from './world/boss.js';
 import { build } from './world/build.js';
 import { buildLift, updLift } from './world/lift.js';
 import { drawAtlas } from './world/screens.js';
@@ -43,7 +47,9 @@ function frame(t) {
   updPlayer(dt, ts, P.sit ? 0 : P.mv || 0);
   updLife(dt, ts);
   updActors(dt);
+  updEntities(ctx, dt);
   stepPhys(dt);
+  updDebris(dt);
   updMos(dt);
   updWet(dt);
   updAmb(dt);
@@ -139,7 +145,8 @@ fontReady.then(() => {
     sp: 1,
   });
   physInit();
-  spawnBoss();
+  loadEntityDefs();
+  spawnAll(ctx); // every src/entities/** file at its anchors (boss, printer, ...)
   buildLift();
   spawnCleaner();
   vehicle({
@@ -181,6 +188,7 @@ fontReady.then(() => {
     dir: -1,
     sp: 6,
   });
+  renderScore();
   resize();
   cam.position.set(P.x, P.y + 1.6, P.z);
   requestAnimationFrame(frame);
@@ -226,5 +234,15 @@ function exposeDebug() {
     HELD,
     RAGS,
     state,
+    ctx,
+    score,
+    debris,
+    ENTITY_DEFS,
+    INSTANCES,
+    /** first live instance of an entity id */
+    ent: (id) => INSTANCES.find((e) => e.id === id),
+    spawn: (id, at) => spawn(ctx, id, at),
+    hurt,
+    breakEntity,
   };
 }
