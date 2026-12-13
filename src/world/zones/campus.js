@@ -31,6 +31,7 @@ defineAnchors('campus', {
   'campus.canteen.table-1': { x: -9.2, z: -14.2 },
   'campus.canteen.table-2': { x: -5.2, z: -14.2 },
   'campus.canteen.table-3': { x: -7.2, z: -16.0 },
+  'campus.canteen.vending': { x: -2.2, z: -18.62, facing: 0 }, // beside the kitchen, facing the tables
   'campus.smoking.bench': { x: 6, z: -17.6, facing: 0 },
   'campus.smoking.ashtray': { x: 8, z: -16.6 },
   'campus.back.water-tank': { x: 12, z: -18.5 },
