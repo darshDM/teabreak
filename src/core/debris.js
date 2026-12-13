@@ -268,7 +268,7 @@ function spill(x, floorY, z, o = {}) {
   m.position.set(x, floorY + 0.045, z);
   scene.add(m);
   if (o.slippery !== false) {
-    WET.push({ m, t: 0, x, z });
+    WET.push({ m, t: 0, x, z, y: floorY, r: r * 0.85 }); // slip check: same floor, inside the puddle
     if (WET.length > 40) scene.remove(WET.shift().m);
   } else LIVE.push({ mesh: m, body: null, t: 0, life: 60 });
 }

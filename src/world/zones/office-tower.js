@@ -63,6 +63,10 @@ defineAnchors('office', {
   'office.f2.run-4': { x: -14.0, y: 8, z: 2.4 },
   'office.f2.floor': { x: 0, y: 8, z: 0, x0: -14.6, x1: 10.6, z0: -9.6, z1: 9.6 }, // walkable, stairs excluded
   'office.f2.printer': { x: -6.4, y: 8, z: 4.75, facing: Math.PI },
+  // pantry water cooler on floors 1-3 (against the back wall, facing into the office)
+  ...Object.fromEntries(
+    [1, 2, 3].map((k) => [`office.f${k}.pantry.cooler`, { x: 9.6, y: k * 4, z: 9.3, facing: Math.PI }]),
+  ),
 });
 
 function buildTowerShell() {
@@ -676,9 +680,7 @@ function buildOffices() {
     bc(7.3, b + 1.05, 9.5, 0.4, 0.2, 0.3, 0xd9a066);
     col(3, 8, b, b + 1, 9.1, 9.9);
     place(sign('PANTRY · CHAI / COFFEE', 2.6, 0.35, '#ff9933', '#ffffff'), 5.5, b + 2.4, 9.8, Math.PI);
-    bc(9.6, b + 0.5, 9.3, 0.4, 1, 0.4, 0xf0f0f0);
-    bc(9.6, b + 1.2, 9.3, 0.3, 0.4, 0.3, 0x8fd0ff, 'g');
-    col(9.35, 9.85, b, b + 1.4, 9.05, 9.55);
+    // water cooler: the water-cooler entity at office.f<k>.pantry.cooler
     if (k == 2) {
       standing(4.4, b, 6.4, 1, 0, {
         chai: 1,

@@ -84,16 +84,17 @@ function updWet(dt) {
     w.m.material.opacity = Math.max(0, 0.32 * (1 - w.t / 30));
   }
   slipCool -= dt;
-  if (!SLIP && slipCool < 0 && !P.sit && P.y < 0.3 && (P.mv || 0) > 0.7)
+  // puddles: the cleaner's (lobby floor) or debris.spill's, which carry their floor y and radius r
+  if (!SLIP && slipCool < 0 && !P.sit && (P.mv || 0) > 0.7)
     for (const w of WET)
-      if (w.t < 26 && Math.hypot(P.x - w.x, P.z - w.z) < 0.45) {
+      if (w.t < 26 && Math.abs(P.y - (w.y ?? 0)) < 0.3 && Math.hypot(P.x - w.x, P.z - w.z) < (w.r ?? 0.45)) {
         SLIP = {
           t: 0,
           s: R() < 0.5 ? 1 : -1,
         };
         slipCool = 4;
         thud('punch');
-        if (CLEANER) {
+        if (CLEANER && Math.abs(CLEANER.b - P.y) < 1 && Math.hypot(CLEANER.x - P.x, CLEANER.z - P.z) < 12) {
           CLEANER.saidT = 0;
           pop(CLEANER, say2(CLEANER, 'cleaner', 'c1'));
         }
