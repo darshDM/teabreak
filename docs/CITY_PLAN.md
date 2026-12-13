@@ -76,7 +76,7 @@ Status lives in each ticket's frontmatter (`npm run backlog` prints the table). 
 | junction | Traffic signal ✅ | object | T03 |
 | office | Glass partition ✅ | object | T04 |
 | campus | Boss's car ✅ | object | T05 |
-| office | Boss upgrades: begs, runs, hides under desk | person | T06 |
+| office | Boss upgrades: begs, runs, hides under desk ✅ | person | T06 |
 | office | HR ma'am | person | T07 |
 | campus | Security guard who chases you | person | T08 |
 | office | Intern with coffee tray | person | T09 |

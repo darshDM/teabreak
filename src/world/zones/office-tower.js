@@ -54,6 +54,14 @@ defineAnchors('office', {
   'office.f3.meeting': { x: -11, y: 12, z: 7, x0: -15, x1: -7, z0: 4, z1: 10 },
   'office.f2.cabin': { x: -11, y: 8, z: 7, x0: -15, x1: -7, z0: 4, z1: 10 }, // area of Khanna sir's cabin
   'office.f2.cabin.boss': { x: -11, y: 8, z: 8.15, facing: Math.PI },
+  'office.f2.cabin.side': { x: -9.05, y: 8, z: 8.2 }, // beside the desk, on the way to the door
+  'office.f2.cabin.door': { x: -9.0, y: 8, z: 3.0 }, // just outside the cabin door
+  // Khanna sir's escape loop round the open office (aisles between the desk rows)
+  'office.f2.run-1': { x: 9.3, y: 8, z: 2.4 },
+  'office.f2.run-2': { x: 9.3, y: 8, z: -3.0 },
+  'office.f2.run-3': { x: -14.0, y: 8, z: -3.0 },
+  'office.f2.run-4': { x: -14.0, y: 8, z: 2.4 },
+  'office.f2.floor': { x: 0, y: 8, z: 0, x0: -14.6, x1: 10.6, z0: -9.6, z1: 9.6 }, // walkable, stairs excluded
   'office.f2.printer': { x: -6.4, y: 8, z: 4.75, facing: Math.PI },
 });
 
