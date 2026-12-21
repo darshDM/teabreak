@@ -52,6 +52,7 @@ z=47                                                                       │  
 
 - **office:** `office.f2.cabin` (area), `office.f2.cabin.boss|side|door|trophies`, `office.f2.printer`,
   `office.f2.run-1..4` + `office.f2.floor` (boss escape loop), `office.f{1,2,3}.pantry.cooler`,
+  `office.f{1,2,3}.extinguisher`,
   `office.f{1,2,3}.…glass-*` panels (see the glass-partition entity).
 - **campus:** `campus.gate.barrier` (`length` 3.4), `campus.gate.guard`, `campus.gate.cabin`,
   `campus.parking.boss-slot`, `campus.parking.bay-2` … `bay-8`, `campus.parking.lane`,
@@ -94,7 +95,7 @@ Status lives in each ticket's frontmatter (`npm run backlog` prints the table). 
 | office | Water cooler (puddle → slip) ✅ | object | T20 |
 | campus | Vending machine ✅ | object | T21 |
 | office | Coffee machine | object | T22 |
-| office | Fire extinguisher foam | object | T23 |
+| office | Fire extinguisher foam ✅ | object | T23 |
 | office | Whiteboard | object | T24 |
 | office | Trophy cabinet (boss cabin) ✅ | object | T25 |
 | campus | Boom barrier | object | T26 |

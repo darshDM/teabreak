@@ -68,6 +68,10 @@ defineAnchors('office', {
   ...Object.fromEntries(
     [1, 2, 3].map((k) => [`office.f${k}.pantry.cooler`, { x: 9.6, y: k * 4, z: 9.3, facing: Math.PI }]),
   ),
+  // fire extinguisher on the stairwell wall, floors 1-3 (office side, near the stairs exit)
+  ...Object.fromEntries(
+    [1, 2, 3].map((k) => [`office.f${k}.extinguisher`, { x: 10.9, y: k * 4, z: -4.6, facing: -Math.PI / 2 }]),
+  ),
 });
 
 function buildTowerShell() {
