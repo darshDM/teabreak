@@ -56,6 +56,7 @@ defineAnchors('office', {
   'office.f2.cabin.boss': { x: -11, y: 8, z: 8.15, facing: Math.PI },
   'office.f2.cabin.side': { x: -9.05, y: 8, z: 8.2 }, // beside the desk, on the way to the door
   'office.f2.cabin.door': { x: -9.0, y: 8, z: 3.0 }, // just outside the cabin door
+  'office.f2.cabin.trophies': { x: -14.6, y: 8, z: 9.0, facing: Math.PI / 2 }, // west wall, by the bookshelf
   // Khanna sir's escape loop round the open office (aisles between the desk rows)
   'office.f2.run-1': { x: 9.3, y: 8, z: 2.4 },
   'office.f2.run-2': { x: 9.3, y: 8, z: -3.0 },
