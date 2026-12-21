@@ -89,7 +89,7 @@ Status lives in each ticket's frontmatter (`npm run backlog` prints the table). 
 | park | Jogging uncle | person | T15 |
 | market | Shopkeepers react | person | T16 |
 | office | Monitor crack + sparks | object | T17 |
-| campus | Canteen table flip | object | T18 |
+| campus | Canteen table flip ✅ | object | T18 |
 | office | Office chair spin + launch | object | T19 |
 | office | Water cooler (puddle → slip) ✅ | object | T20 |
 | campus | Vending machine ✅ | object | T21 |

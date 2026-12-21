@@ -141,25 +141,7 @@ function canteen() {
     bc(-8.2 + i * 0.5, 1.12, -17.8, 0.36, 0.1, 0.36, [0xf5c518, 0xe23b3b, 0xffffff, 0x10b981][i]); // food trays
   box(-10.8, 0, -20.3, -3.2, 2.6, -18.6, 0xe7e2d6); // kitchen box
   col(-10.8, -3.2, 0, 2.6, -20.3, -18.6);
-  // tables with stools (static for now; see tickets for flippable tables)
-  for (const [x, z] of [
-    [-9.2, -14.2],
-    [-5.2, -14.2],
-    [-7.2, -16.0],
-  ]) {
-    bc(x, 0.76, z, 1.4, 0.05, 0.8, 0xe8e4dc);
-    bc(x, 0.37, z, 0.12, 0.74, 0.12, STEEL);
-    col(x - 0.7, x + 0.7, 0, 0.8, z - 0.4, z + 0.4);
-    for (const [sx, sz] of [
-      [-0.45, -0.7],
-      [0.45, -0.7],
-      [-0.45, 0.7],
-      [0.45, 0.7],
-    ]) {
-      bc(x + sx, 0.45, z + sz, 0.34, 0.05, 0.34, 0xe23b3b);
-      bc(x + sx, 0.22, z + sz, 0.06, 0.44, 0.06, STEEL);
-    }
-  }
+  // tables with stools: canteen-table entities at campus.canteen.table-1..3 (they flip)
 }
 
 function smokingCorner() {
