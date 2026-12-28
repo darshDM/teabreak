@@ -16,11 +16,13 @@ import { ENTITY_DEFS, INSTANCES, loadEntityDefs, spawn, spawnAll, updEntities } 
 import { renderScore, score } from './core/score.js';
 import { loadReact, loadVoices } from './core/audio.js';
 import { $ } from './core/dom.js';
-import { cam, renderer, scene } from './core/engine.js';
+import { cam, renderer } from './core/engine.js';
 import { R, pick } from './core/math.js';
 import { emitters, stepParticles } from './core/particles.js';
 import { physInit, stepPhys } from './core/physics.js';
+import { adapt } from './core/gfx.js';
 import { resize } from './core/resize.js';
+import { GUN, primary, reload, secondary, setWeapon, updWeapon } from './player/weapons.js';
 import { PEOPLE, clockMeshes, state } from './core/state.js';
 import { spawnCleaner, updWet } from './legacy/cleaner.js';
 import { updMos } from './legacy/mosquito.js';
@@ -29,6 +31,8 @@ import { updItem } from './player/held.js';
 import { P, update } from './player/player.js';
 import { placePop } from './ui/hud.js';
 import { updAmb } from './world/ambience.js';
+import { renderFrame } from './core/post.js';
+import { updSky } from './world/sky.js';
 import { build } from './world/build.js';
 import { buildLift, updLift } from './world/lift.js';
 import { drawAtlas } from './world/screens.js';
@@ -40,9 +44,12 @@ let last = performance.now(),
   accA = 0,
   accC = 0;
 function frame(t) {
-  const dt = Math.min(0.05, (t - last) / 1000);
+  const real = (t - last) / 1000,
+    dt = Math.min(0.05, real);
   last = t;
-  update(dt);
+  if (adapt(real)) resize();
+  update(Math.min(0.1, real)); // you keep your pace on slow devices; the world may slow down
+  updWeapon(dt);
   const ts = t / 1000;
   updItem(dt, ts);
   updPlayer(dt, ts, P.sit ? 0 : P.mv || 0);
@@ -92,7 +99,8 @@ function frame(t) {
     }
   }
   if (state.myScreen) state.myScreen.sprite.position.y = state.SEAT.b + 2.2 + Math.sin(t / 400) * 0.08;
-  renderer.render(scene, cam);
+  updSky(dt);
+  renderFrame();
   requestAnimationFrame(frame);
 }
 const fontReady = new Promise((r) => setTimeout(r, 30));
@@ -247,5 +255,11 @@ function exposeDebug() {
     spawn: (id, at) => spawn(ctx, id, at),
     hurt,
     breakEntity,
+    GUN,
+    setWeapon,
+    primary,
+    secondary,
+    reload,
+    renderer,
   };
 }

@@ -1,30 +1,14 @@
 // Static world builders. Everything static is an axis-aligned box pushed into one of three
 // instanced batches (B.l lit, B.b unlit/bright, B.g glass). cols = colliders, surf = walkable floors,
 // PROPLIST = ranges of boxes that can be detached into physics props when hit.
+import { B, bc, box, drum, shaped } from './batch.js';
 import { place } from './textures.js';
 import { standing } from '../world/people.js';
 
 // ---------- builders ----------
-const B = {
-    l: [],
-    b: [],
-    g: [],
-  },
-  cols = [],
+const cols = [],
   surf = [],
   SCRN = [];
-const box = (x0, y0, z0, x1, y1, z1, c, k = 'l') =>
-  B[k].push([
-    (x0 + x1) / 2,
-    (y0 + y1) / 2,
-    (z0 + z1) / 2,
-    Math.abs(x1 - x0),
-    Math.abs(y1 - y0),
-    Math.abs(z1 - z0),
-    c,
-  ]);
-const bc = (x, y, z, w, h, d, c, k) =>
-  box(x - w / 2, y - h / 2, z - d / 2, x + w / 2, y + h / 2, z + d / 2, c, k);
 // Colliders are also indexed in a 4 m grid on x/z so "what is near me" is cheap in a big city.
 // A collider may change its y range (lift doors, broken things) but never its x/z footprint.
 const CELL = 4,
@@ -132,7 +116,7 @@ const mk = (x, b, z, fx, fz) => (lx, ly, lz, w, h, d, c, k) => {
   const rx = -fz,
     rz = fx,
     along = fz !== 0;
-  bc(x + rx * lx + fx * lz, b + ly, z + rz * lx + fz * lz, along ? w : d, h, along ? d : w, c, k);
+  return bc(x + rx * lx + fx * lz, b + ly, z + rz * lx + fz * lz, along ? w : d, h, along ? d : w, c, k);
 };
 const scr = (x, y, z, w, h, nx, nz, cell) =>
   SCRN.push({
@@ -158,7 +142,7 @@ function lframe(x, z, fx, fz) {
     fz,
     b: (u, y, v, w, h, d, c, k) => {
       const q = W(u, v);
-      bc(q[0], y, q[1], al ? w : d, h, al ? d : w, c, k);
+      return bc(q[0], y, q[1], al ? w : d, h, al ? d : w, c, k);
     },
     c: (u0, u1, y0, y1, v0, v1) => {
       const a = W(u0, v0),
@@ -185,6 +169,7 @@ export {
   box,
   col,
   cols,
+  drum,
   forColsNear,
   lframe,
   mk,
@@ -193,5 +178,6 @@ export {
   pmark,
   scr,
   sf,
+  shaped,
   surf,
 };

@@ -2,29 +2,26 @@
 import * as THREE from 'three';
 import { cam, scene } from '../core/engine.js';
 import { lerp } from '../core/math.js';
-import { UB, gb, matc } from '../core/mesh.js';
+import { ROUND, gb, gr, matc } from '../core/mesh.js';
 import { state } from '../core/state.js';
 import { HELD } from './held.js';
 import { P } from './player.js';
 import { THROWA } from './throwing.js';
+import { gunPose } from './weapons.js';
 import { DLG } from '../ui/dialogue.js';
+import { SURF, SurfaceMaterial } from '../core/surface.js';
 
 // ---------- held chai / cigarette ----------
 scene.add(cam);
 const V = new THREE.Vector3(),
   V2 = new THREE.Vector3();
 
-const HANDM = new THREE.MeshLambertMaterial({
-  color: 0xb57a4a,
-});
 const chaiG = new THREE.Group(),
-  glassM = new THREE.MeshLambertMaterial({
+  glassM = new SurfaceMaterial({
     color: 0xcfe6f2,
-    emissive: 0x1d2a33,
-    transparent: true,
-    opacity: 0.58,
+    glass: true,
+    opacity: 0.5,
     side: THREE.DoubleSide,
-    depthWrite: false,
   });
 const shardM = new THREE.MeshBasicMaterial({
   color: 0xeaf7ff,
@@ -50,7 +47,7 @@ chaiG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.026, 0.09, 16, 1, t
   chaiG.add(rim);
   const base2 = new THREE.Mesh(
     new THREE.CylinderGeometry(0.027, 0.027, 0.008, 16),
-    new THREE.MeshLambertMaterial({
+    new SurfaceMaterial({
       color: 0xbcd9e6,
     }),
   );
@@ -59,14 +56,14 @@ chaiG.add(new THREE.Mesh(new THREE.CylinderGeometry(0.034, 0.026, 0.09, 16, 1, t
 }
 const liquid = new THREE.Mesh(
   new THREE.CylinderGeometry(0.031, 0.025, 1, 16),
-  new THREE.MeshLambertMaterial({
+  new SurfaceMaterial({
     color: 0xa86f36,
   }),
 );
 chaiG.add(liquid);
 const foam = new THREE.Mesh(
   new THREE.CylinderGeometry(0.0315, 0.0315, 0.002, 16),
-  new THREE.MeshLambertMaterial({
+  new SurfaceMaterial({
     color: 0xd8b48a,
   }),
 );
@@ -74,7 +71,7 @@ chaiG.add(foam);
 const cigG = new THREE.Group();
 const paper = new THREE.Mesh(
   new THREE.CylinderGeometry(0.0045, 0.0045, 1, 10),
-  new THREE.MeshLambertMaterial({
+  new SurfaceMaterial({
     color: 0xf7f7f2,
   }),
 );
@@ -82,7 +79,7 @@ cigG.add(paper);
 {
   const fm = new THREE.Mesh(
     new THREE.CylinderGeometry(0.0047, 0.0047, 0.022, 10),
-    new THREE.MeshLambertMaterial({
+    new SurfaceMaterial({
       color: 0xd98b3a,
     }),
   );
@@ -96,7 +93,7 @@ const emberM = new THREE.MeshBasicMaterial({
 cigG.add(ember);
 const ash = new THREE.Mesh(
   new THREE.CylinderGeometry(0.0043, 0.0043, 0.004, 10),
-  new THREE.MeshLambertMaterial({
+  new SurfaceMaterial({
     color: 0x8a8a8a,
   }),
 );
@@ -112,38 +109,42 @@ const ME = {
   pants: 0x2f3542,
 };
 function makeHand(side) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(),
+    S = SURF.SKIN,
+    KN = 0x9e6640;
   cam.add(g);
-  gb(g, 0, 0, -0.045, 0.08, 0.03, 0.09, ME.skin);
-  gb(g, 0, 0.016, -0.05, 0.072, 0.004, 0.07, 0xa86f42);
-  gb(g, 0, -0.0155, -0.047, 0.076, 0.003, 0.084, 0x9a6238);
-  for (let i = 0; i < 4; i++) gb(g, side * (-0.03 + i * 0.02), 0.0175, -0.086, 0.015, 0.006, 0.012, 0x9e6640);
-  gb(g, 0, 0.012, -0.004, 0.07, 0.004, 0.008, 0x9e6640);
+  gr(g, 0, 0, -0.045, 0.086, 0.034, 0.105, ME.skin, S);
+  gr(g, side * -0.024, -0.006, -0.028, 0.04, 0.034, 0.07, ME.skin, S); // ball of the thumb
   const fingers = [];
+  const LEN = [0.9, 1.05, 1, 0.82];
   for (let i = 0; i < 4; i++) {
-    const p1 = new THREE.Group();
+    const p1 = new THREE.Group(),
+      L = LEN[i];
     p1.position.set(side * (-0.03 + i * 0.02), 0, -0.088);
     g.add(p1);
-    gb(p1, 0, 0, -0.017, 0.017, 0.02, 0.034, ME.skin);
+    gr(p1, 0, 0.002, 0.002, 0.021, 0.024, 0.024, KN, S); // knuckle
+    gr(p1, 0, 0, -0.017 * L, 0.0195, 0.021, 0.044 * L, ME.skin, S);
     const p2 = new THREE.Group();
-    p2.position.z = -0.034;
+    p2.position.z = -0.034 * L;
     p1.add(p2);
-    gb(p2, 0, 0, -0.014, 0.016, 0.018, 0.028, ME.skin);
-    gb(p2, 0, 0.0095, -0.022, 0.012, 0.002, 0.01, 0xe9c3a8);
+    gr(p2, 0, 0, -0.014, 0.018, 0.019, 0.038 * L, ME.skin, S);
+    gr(p2, 0, 0.007, -0.022 * L, 0.012, 0.007, 0.014, 0xe3b89c, SURF.CERAMIC);
     fingers.push([p1, p2]);
   }
   const th = new THREE.Group();
   th.position.set(side * -0.042, -0.006, -0.022);
   th.rotation.y = side * 0.7;
   g.add(th);
-  gb(th, 0, 0, -0.022, 0.021, 0.021, 0.044, ME.skin);
+  gr(th, 0, 0, -0.012, 0.025, 0.025, 0.044, ME.skin, S);
+  gr(th, 0, 0, -0.04, 0.021, 0.021, 0.036, ME.skin, S);
   if (side < 0) {
-    gb(g, 0, 0, 0.012, 0.088, 0.04, 0.03, 0x1b1b1b);
-    gb(g, 0, 0.021, 0.012, 0.04, 0.002, 0.03, 0x9ad0ff, true);
-  } else gb(g, 0, 0, 0.018, 0.086, 0.036, 0.016, 0xc8ccd2);
-  const fore = new THREE.Mesh(UB, matc(ME.skin));
+    gr(g, 0, 0, 0.022, 0.082, 0.052, 0.026, 0x1b1b1b, SURF.RUBBER); // watch
+    gr(g, 0, 0.026, 0.022, 0.044, 0.012, 0.04, 0x26292e, SURF.METAL);
+    gb(g, 0, 0.0325, 0.022, 0.028, 0.001, 0.026, 0x9ad0ff, true);
+  } else gr(g, 0, 0, 0.022, 0.08, 0.052, 0.012, 0xd9a441, SURF.METAL); // kada
+  const fore = new THREE.Mesh(ROUND, matc(ME.skin, false, S, true));
   cam.add(fore);
-  const slv = new THREE.Mesh(UB, matc(ME.shirt));
+  const slv = new THREE.Mesh(ROUND, matc(ME.shirt, false, SURF.FABRIC, true));
   cam.add(slv);
   return {
     g,
@@ -199,12 +200,13 @@ function applyHand(h, tp, dt, tap, snap) {
   d.normalize();
   h.fore.position.copy(h.elbow).addScaledVector(d, len / 2);
   h.fore.quaternion.setFromUnitVectors(ZV, d);
-  h.fore.scale.set(0.066, 0.06, len);
+  h.fore.scale.set(0.066, 0.06, len * 1.12);
   h.slv.position.copy(h.elbow).addScaledVector(d, len * 0.12);
   h.slv.quaternion.copy(h.fore.quaternion);
-  h.slv.scale.set(0.1, 0.095, len * 0.3);
+  h.slv.scale.set(0.105, 0.1, len * 0.5);
 }
 const rig = new THREE.Group();
+rig.userData.noReflect = true;
 scene.add(rig);
 const legL = new THREE.Group(),
   legR = new THREE.Group();
@@ -212,27 +214,13 @@ legL.position.set(-0.1, 0.84, 0.12);
 legR.position.set(0.1, 0.84, 0.12);
 rig.add(legL, legR);
 for (const lg of [legL, legR]) {
-  gb(lg, 0, -0.42, 0, 0.16, 0.84, 0.2, ME.pants);
-  gb(lg, 0, -0.8, -0.04, 0.17, 0.08, 0.28, 0x1f1f1f);
+  gr(lg, 0, -0.42, 0, 0.17, 0.9, 0.2, ME.pants, SURF.FABRIC);
+  gr(lg, 0, -0.8, -0.05, 0.12, 0.09, 0.3, 0x1f1f1f, SURF.PAINT);
 }
-gb(rig, 0, 1.1, 0.2, 0.44, 0.56, 0.24, ME.shirt);
+gr(rig, 0, 1.1, 0.2, 0.46, 0.62, 0.26, ME.shirt, SURF.FABRIC);
 gb(rig, 0, 1.1, 0.077, 0.035, 0.3, 0.012, 0x1d4ed8);
 gb(rig, 0, 0.93, 0.075, 0.1, 0.13, 0.012, 0xffffff);
-gb(rig, 0, 0.84, 0.17, 0.45, 0.05, 0.3, 0x3a2a1e);
-{
-  const sh = new THREE.Mesh(
-    new THREE.CircleGeometry(0.38, 20),
-    new THREE.MeshBasicMaterial({
-      color: 0,
-      transparent: true,
-      opacity: 0.25,
-      depthWrite: false,
-    }),
-  );
-  sh.rotation.x = -Math.PI / 2;
-  sh.position.y = 0.04;
-  rig.add(sh);
-}
+gr(rig, 0, 0.84, 0.17, 0.42, 0.06, 0.28, 0x3a2a1e, SURF.PLASTIC);
 function updPlayer(dt, t, moving) {
   rig.position.set(P.x, P.y, P.z);
   rig.rotation.y = P.yaw;
@@ -325,6 +313,14 @@ function updPlayer(dt, t, moving) {
   }
   let snapR = false,
     snapL = false;
+  const gp = P.sit ? null : gunPose(R0, L0, sway, t);
+  if (gp) {
+    R0 = gp.R;
+    L0 = gp.L;
+    tapR = 0;
+    snapR = true;
+    snapL = !ch;
+  }
   if (state.ATK) {
     const s2 = state.ATK.hand,
       t = state.ATK.t,
@@ -417,4 +413,20 @@ function atkCam() {
       };
 }
 
-export { V, V2, ash, atkCam, chaiG, cigG, ember, emberM, foam, glassM, liquid, paper, shardM, updPlayer };
+export {
+  HR_,
+  V,
+  V2,
+  ash,
+  atkCam,
+  chaiG,
+  cigG,
+  ember,
+  emberM,
+  foam,
+  glassM,
+  liquid,
+  paper,
+  shardM,
+  updPlayer,
+};

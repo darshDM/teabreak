@@ -1,16 +1,35 @@
 // Street and building props: trees, vehicles, apartments with shops, carts, walls, signs.
 import { defineAnchors } from '../core/anchors.js';
-import { bc, box, col, cols, lframe, mk, pend, pmark } from '../core/builders.js';
+import { B, LAMP_POSTS, bc, box, drum, model, shaped } from '../core/batch.js';
+import { col, cols, lframe, mk, pend, pmark } from '../core/builders.js';
 import { R, pick, vary } from '../core/math.js';
 import { state } from '../core/state.js';
+import { SURF } from '../core/surface.js';
 import { canvasPlane, place, sign } from '../core/textures.js';
 import { CONC, DARK, GLASS, LEAF, WALL, WOOD } from './palette.js';
+import { autoModel, carModel, scooterModel, wheelParts } from './vehicles.js';
+
+/** Repeatable 0..1 from a position (does not touch the seeded layout RNG). */
+const jit = (x, z, k) => {
+  const v = Math.sin(x * 12.9898 + z * 78.233 + k * 37.719) * 43758.5453;
+  return v - Math.floor(v);
+};
+const leafy = (c, x, z, k) => tint(c, 0.82 + jit(x, z, k) * 0.36);
+const tint = (c, f) =>
+  (Math.min(255, ((c >> 16) & 255) * f) << 16) |
+  (Math.min(255, ((c >> 8) & 255) * f) << 8) |
+  Math.min(255, (c & 255) * f);
+const LEAFY = { kind: SURF.LEAF };
 
 function plant(x, b, z) {
   const m = pmark();
-  bc(x, b + 0.2, z, 0.45, 0.4, 0.45, 0x8a5a3c);
-  bc(x, b + 0.7, z, 0.6, 0.6, 0.6, vary(LEAF, 0.12));
-  bc(x, b + 1.1, z, 0.4, 0.4, 0.4, vary(0x5fb14a, 0.12));
+  shaped('cyl', x, b + 0.2, z, 0.44, 0.4, 0.44, 0xa0583a, { kind: SURF.CONCRETE });
+  shaped('cyl', x, b + 0.385, z, 0.4, 0.04, 0.4, 0x4a3526, { kind: SURF.SOIL });
+  const g1 = vary(LEAF, 0.12),
+    g2 = vary(0x5fb14a, 0.12);
+  shaped('blob', x, b + 0.68, z, 0.56, 0.52, 0.56, g1, LEAFY);
+  shaped('blob', x + 0.08, b + 1.05, z - 0.05, 0.4, 0.42, 0.4, g2, LEAFY);
+  shaped('blob', x - 0.15, b + 0.9, z + 0.12, 0.34, 0.36, 0.34, g2, LEAFY);
   const ci = col(x - 0.3, x + 0.3, b, b + 1.3, z - 0.3, z + 0.3);
   cols[ci].dyn = 1;
   pend(m, {
@@ -24,72 +43,84 @@ function palm(x, z, h) {
   let lx = x;
   for (let i = 0; i < h; i++) {
     lx = x + i * 0.06;
-    bc(lx, 0.5 + i, z, 0.32, 1.02, 0.32, vary(0x8a6a48, 0.1));
+    drum(lx, 0.5 + i, z, 0.17 - i * 0.008, 1.04, 'y', vary(0x8a6a48, 0.1), { kind: SURF.WOOD });
+    drum(lx, 0.98 + i, z, 0.18 - i * 0.008, 0.05, 'y', 0x5d4630, { kind: SURF.WOOD });
   }
   const ty = h + 0.1;
-  for (const [dx, dz] of [
-    [1, 0],
-    [-1, 0],
-    [0, 1],
-    [0, -1],
-  ]) {
-    bc(lx + dx * 1.1, ty, z + dz * 1.1, dx ? 2.2 : 0.5, 0.08, dz ? 2.2 : 0.5, vary(0x3f8f35, 0.1));
-    bc(lx + dx * 2.4, ty - 0.35, z + dz * 2.4, dx ? 0.7 : 0.42, 0.5, dz ? 0.7 : 0.42, vary(0x3f8f35, 0.1));
+  for (let k = 0; k < 12; k++) vary(0x3f8f35, 0.1); // (keeps the layout seed in step)
+  for (let i = 0; i < 9; i++) {
+    const a = (i / 9) * Math.PI * 2 + jit(x, z, i) * 0.4,
+      up = 0.25 + jit(z, x, i) * 0.35,
+      c = leafy(0x4a8a35, x, z, i);
+    // each frond: a rising half and a drooping half, folded along the heading a
+    const ca = Math.cos(a),
+      sa = -Math.sin(a),
+      r1 = 0.75 * Math.cos(up),
+      y1 = ty + 0.75 * Math.sin(up);
+    shaped('round', lx + ca * r1, y1, z + sa * r1, 1.7, 0.05, 0.42, c, { ...LEAFY, rot: [0, a, up] });
+    const r2 = r1 * 2 + 0.75 * Math.cos(0.5),
+      y2 = ty + 1.5 * Math.sin(up) - 0.75 * Math.sin(0.5);
+    shaped('round', lx + ca * r2, y2, z + sa * r2, 1.75, 0.04, 0.34, c, { ...LEAFY, rot: [0, a, -0.5] });
   }
   for (const [dx, dz] of [
-    [1, 1],
-    [-1, 1],
-    [1, -1],
-    [-1, -1],
+    [0.2, 0],
+    [-0.15, 0.18],
+    [0.02, -0.2],
   ])
-    bc(lx + dx * 0.8, ty - 0.1, z + dz * 0.8, 0.9, 0.06, 0.9, 0x4c9e3e);
-  bc(lx + 0.2, ty - 0.3, z, 0.22, 0.22, 0.22, 0x6b4a2f);
-  bc(lx - 0.15, ty - 0.32, z + 0.18, 0.22, 0.22, 0.22, 0x6b4a2f);
+    shaped('blob', lx + dx, ty - 0.18, z + dz, 0.24, 0.26, 0.24, 0x6b4a2f, { kind: SURF.WOOD });
   col(x - 0.3, x + 0.3, 0, 3, z - 0.3, z + 0.3);
 }
 function tree(x, z, s) {
-  bc(x, 1 * s, z, 0.4, 2 * s, 0.4, 0x6b4a2f);
-  bc(x, 2.6 * s, z, 2 * s, 1.6 * s, 2 * s, vary(LEAF, 0.16));
-  bc(x, 3.6 * s, z, 1.2 * s, 0.8 * s, 1.2 * s, vary(0x5fb14a, 0.16));
+  const c1 = vary(LEAF, 0.16),
+    c2 = vary(0x5fb14a, 0.16),
+    bark = { kind: SURF.WOOD };
+  drum(x, 1 * s, z, 0.17, 2 * s, 'y', 0x6b4a2f, bark);
+  drum(x, 0.12, z, 0.24, 0.24, 'y', 0x5d4027, bark);
+  shaped('cyl', x + 0.3 * s, 1.95 * s, z, 0.14, 0.95 * s, 0.14, 0x6b4a2f, { ...bark, rot: [0, 0, -0.7] });
+  shaped('cyl', x - 0.25 * s, 1.9 * s, z + 0.2 * s, 0.14, 0.9 * s, 0.14, 0x6b4a2f, {
+    ...bark,
+    rot: [0.5, 0, 0.6],
+  });
+  shaped('blob', x, 2.85 * s, z, 1.9 * s, 1.5 * s, 1.9 * s, c1, LEAFY);
+  for (let i = 0; i < 7; i++) {
+    const a = (i / 7) * 6.283 + jit(x, z, i),
+      r = (0.65 + jit(x, z, i + 9) * 0.35) * s,
+      q = (0.85 + jit(x, z, i + 20) * 0.5) * s;
+    shaped(
+      'blob',
+      x + Math.cos(a) * r,
+      (2.35 + jit(x, z, i + 30) * 1.1) * s,
+      z + Math.sin(a) * r,
+      q,
+      q * 0.8,
+      q,
+      tint(i % 2 ? c1 : c2, 0.85 + jit(x, z, i + 40) * 0.3),
+      LEAFY,
+    );
+  }
+  shaped('blob', x + 0.1 * s, 3.65 * s, z, 1.15 * s, 0.85 * s, 1.15 * s, c2, LEAFY);
   col(x - 0.3, x + 0.3, 0, 3, z - 0.3, z + 0.3);
 }
-function auto(x, z) {
-  const G = 0x2e9e4f,
-    Y = 0xf5c518;
-  bc(x, 0.5, z, 2.4, 0.45, 1.3, G);
-  bc(x + 1.05, 0.95, z, 0.3, 0.9, 1.1, G);
-  bc(x + 1.0, 1.45, z, 0.06, 0.55, 1.0, GLASS, 'g');
-  bc(x + 1.21, 0.85, z, 0.02, 0.15, 0.15, 0xfff3b0, 'b');
-  bc(x - 0.85, 0.95, z, 0.3, 0.5, 1.2, 0x1e1e1e);
-  bc(x - 0.3, 0.8, z, 0.6, 0.12, 1.1, 0x1e1e1e);
-  bc(x - 0.1, 1.78, z, 2.1, 0.12, 1.36, Y);
-  for (const sz of [-1, 1]) {
-    bc(x - 0.65, 1.45, z + sz * 0.66, 1.0, 0.55, 0.05, Y);
-    bc(x + 0.85, 1.35, z + sz * 0.55, 0.05, 0.85, 0.05, DARK);
-    bc(x - 0.2, 1.35, z + sz * 0.66, 0.05, 0.85, 0.05, DARK);
-    bc(x - 0.8, 0.25, z + sz * 0.6, 0.45, 0.45, 0.2, 0x161616);
+/** A parked vehicle: model + wheels, turned by quarter turns (0 faces +x, 1 faces -z). */
+function park(m, x, z, turn) {
+  model(m.parts, x, 0, z, turn);
+  for (const [wx, wy, wz, r, w] of m.wheels) {
+    let qx = wx,
+      qz = wz;
+    for (let i = 0; i < turn; i++) [qx, qz] = [qz, -qx];
+    model(wheelParts(r, w), x + qx, wy, z + qz, turn);
   }
-  bc(x + 1.0, 0.25, z, 0.45, 0.45, 0.18, 0x161616);
+}
+function auto(x, z) {
+  park(autoModel(), x, z, 0);
   col(x - 1.25, x + 1.25, 0, 1.9, z - 0.7, z + 0.7);
 }
 function scooter(x, z, c) {
-  bc(x, 0.45, z, 0.35, 0.35, 1.1, c);
-  bc(x, 0.68, z + 0.15, 0.3, 0.1, 0.6, 0x141414);
-  bc(x, 0.8, z - 0.5, 0.36, 0.7, 0.12, c);
-  bc(x, 1.18, z - 0.5, 0.62, 0.05, 0.05, DARK);
-  bc(x, 1.05, z - 0.57, 0.12, 0.08, 0.02, 0xfff3b0, 'b');
-  bc(x, 0.22, z - 0.45, 0.1, 0.44, 0.44, 0x161616);
-  bc(x, 0.22, z + 0.45, 0.1, 0.44, 0.44, 0x161616);
+  park(scooterModel(c), x, z, 1);
   col(x - 0.3, x + 0.3, 0, 1.2, z - 0.6, z + 0.6);
 }
 function car(cx, cz, cc) {
-  bc(cx, 0.65, cz, 4, 0.7, 1.8, cc);
-  bc(cx - 0.2, 1.25, cz, 2.2, 0.6, 1.6, 0x9fc4dc);
-  bc(cx - 0.2, 1.57, cz, 2.3, 0.06, 1.7, cc);
-  bc(cx + 2.01, 0.7, cz - 0.6, 0.02, 0.15, 0.3, 0xfff3b0, 'b');
-  bc(cx + 2.01, 0.7, cz + 0.6, 0.02, 0.15, 0.3, 0xfff3b0, 'b');
-  for (const wx of [-1.3, 1.3])
-    for (const wz of [-0.9, 0.9]) bc(cx + wx, 0.35, cz + wz, 0.7, 0.7, 0.25, 0x1c1c1c);
+  park(carModel(cc), cx, cz, 0);
   col(cx - 2, cx + 2, 0, 1.6, cz - 1, cz + 1);
 }
 
@@ -385,7 +416,8 @@ const PROPS = {
   },
   cart: (x, z, top, label, bg, fg) => {
     bc(x, 0.75, z, 1.8, 0.08, 0.9, WOOD);
-    for (const sx of [-0.8, 0.8]) bc(x + sx, 0.35, z + 0.48, 0.1, 0.7, 0.7, 0x222222);
+    for (const sx of [-0.55, 0.55])
+      for (const sz of [-0.46, 0.46]) model(wheelParts(0.33, 0.06), x + sx, 0.33, z + sz);
     bc(x - 0.95, 0.85, z, 0.08, 0.08, 0.9, WOOD);
     top(x, z);
     for (const sx of [-0.85, 0.85]) bc(x + sx, 1.5, z - 0.4, 0.04, 1.5, 0.04, DARK);
@@ -417,22 +449,39 @@ const PROPS = {
     F.c(-2.3, 2.3, 0, 5, -0.25, 0.05);
   },
   cycle: (x, z) => {
-    bc(x, 0.33, z - 0.42, 0.04, 0.62, 0.62, 0x111111);
-    bc(x, 0.33, z + 0.42, 0.04, 0.62, 0.62, 0x111111);
+    for (const s of [-0.45, 0.45]) model(wheelParts(0.31, 0.04), x, 0.31, z + s, 1);
     bc(x, 0.62, z, 0.04, 0.05, 0.85, pick([0xe23b3b, 0x1d4ed8, 0x111111]));
     bc(x, 0.82, z + 0.25, 0.12, 0.05, 0.2, 0x111111);
     bc(x, 0.95, z - 0.38, 0.5, 0.04, 0.04, 0x555555);
     col(x - 0.2, x + 0.2, 0, 1, z - 0.7, z + 0.7);
   },
   cow: (x, y, z) => {
-    bc(x, y + 0.35, z, 1.5, 0.6, 0.7, 0xf2efe8);
-    bc(x + 0.9, y + 0.55, z, 0.5, 0.45, 0.45, 0xf2efe8);
-    bc(x + 1.15, y + 0.45, z, 0.15, 0.22, 0.3, 0xe7b8a8);
-    bc(x + 0.85, y + 0.85, z - 0.18, 0.06, 0.2, 0.06, 0xcfc4b0);
-    bc(x + 0.85, y + 0.85, z + 0.18, 0.06, 0.2, 0.06, 0xcfc4b0);
-    bc(x - 0.2, y + 0.4, z + 0.36, 0.5, 0.35, 0.02, 0x8a6a4a);
-    bc(x - 0.8, y + 0.4, z, 0.08, 0.5, 0.08, 0xf2efe8);
-    bc(x + 1.13, y + 0.6, z - 0.231, 0.03, 0.03, 0.01, 0x111111);
+    const from = B.l.length,
+      W2 = 0xf2efe8,
+      S = { kind: SURF.FABRIC },
+      hd = { ...S, life: [x + 0.6, z, 1.3, 2] };
+    shaped('round', x, y + 0.36, z, 1.6, 0.66, 0.76, W2, S);
+    shaped('round', x - 0.1, y + 0.6, z, 0.9, 0.24, 0.5, W2, S);
+    shaped('round', x + 0.66, y + 0.62, z, 0.5, 0.42, 0.36, W2, { ...S, rot: [0, 0, 0.5] });
+    shaped('round', x + 0.98, y + 0.8, z, 0.5, 0.32, 0.32, W2, hd);
+    shaped('round', x + 1.2, y + 0.72, z, 0.2, 0.22, 0.28, 0xd9a99a, hd);
+    for (const s of [-1, 1]) {
+      shaped('round', x + 0.86, y + 1.02, z + s * 0.14, 0.05, 0.22, 0.05, 0xcfc4b0, {
+        ...hd,
+        kind: SURF.CERAMIC,
+      });
+      shaped('round', x + 0.82, y + 0.84, z + s * 0.24, 0.08, 0.1, 0.2, 0xd8cdbd, hd);
+      shaped('round', x + 1.06, y + 0.86, z + s * 0.15, 0.05, 0.05, 0.03, 0x111111, {
+        ...hd,
+        kind: SURF.CERAMIC,
+      });
+      shaped('round', x + 0.35, y + 0.1, z + s * 0.36, 0.6, 0.17, 0.17, W2, S);
+      shaped('round', x - 0.45, y + 0.12, z + s * 0.34, 0.62, 0.22, 0.2, W2, S);
+    }
+    shaped('round', x - 0.25, y + 0.45, z + 0.34, 0.6, 0.38, 0.12, 0x8a6a4a, S);
+    shaped('round', x + 0.2, y + 0.5, z - 0.34, 0.4, 0.3, 0.12, 0x8a6a4a, S);
+    shaped('round', x - 0.82, y + 0.4, z, 0.06, 0.55, 0.06, W2, S);
+    for (let i = from; i < B.l.length; i++) B.l[i].animal = 1;
     col(x - 0.8, x + 1.2, y, y + 1, z - 0.4, z + 0.4);
   },
   busStop: (x, z) => {
@@ -495,23 +544,32 @@ const PROPS = {
   },
   /** street / park lamp post */
   lamp: (x, z, h = 4.2) => {
-    bc(x, h / 2, z, 0.14, h, 0.14, 0x5b6068);
-    bc(x, h + 0.06, z, 0.5, 0.12, 0.5, 0x3a3f46);
-    bc(x, h - 0.04, z, 0.36, 0.06, 0.36, 0xfff7d6, 'b');
+    drum(x, h / 2, z, 0.06, h, 'y', 0x5b6068);
+    drum(x, 0.2, z, 0.12, 0.4, 'y', 0x3a3f46);
+    shaped('soft', x, h + 0.07, z, 0.5, 0.12, 0.5, 0x3a3f46);
+    bc(x, h - 0.02, z, 0.36, 0.06, 0.36, 0xfff7d6, 'b');
+    LAMP_POSTS.push({ x, y: h, z });
     col(x - 0.1, x + 0.1, 0, h, z - 0.1, z + 0.1);
   },
 };
 function dog(x, z) {
-  const B2 = 0xb5793e;
-  bc(x, 0.2, z, 0.7, 0.28, 0.32, B2);
-  bc(x + 0.42, 0.26, z, 0.26, 0.24, 0.26, B2);
-  bc(x + 0.57, 0.22, z, 0.08, 0.1, 0.12, 0x3a2a1e);
-  bc(x + 0.4, 0.42, z - 0.08, 0.06, 0.08, 0.06, 0x8a5a2b);
-  bc(x + 0.4, 0.42, z + 0.08, 0.06, 0.08, 0.06, 0x8a5a2b);
-  bc(x - 0.43, 0.18, z, 0.2, 0.05, 0.05, B2);
-  bc(x + 0.2, 0.06, z + 0.18, 0.3, 0.08, 0.08, B2);
-  bc(x + 0.52, 0.3, z - 0.131, 0.04, 0.01, 0.01, 0x111);
-  bc(x + 0.52, 0.3, z + 0.131, 0.04, 0.01, 0.01, 0x111);
+  const from = B.l.length,
+    B2 = 0xb5793e,
+    S = { kind: SURF.FABRIC },
+    hd = { ...S, life: [x + 0.25, z, 4.1, 2] };
+  shaped('round', x, 0.2, z, 0.72, 0.3, 0.32, B2, S);
+  shaped('round', x + 0.26, 0.27, z, 0.24, 0.26, 0.24, B2, S);
+  shaped('round', x + 0.44, 0.34, z, 0.25, 0.22, 0.23, B2, hd);
+  shaped('round', x + 0.58, 0.3, z, 0.17, 0.11, 0.12, 0xc89058, hd);
+  shaped('round', x + 0.665, 0.33, z, 0.04, 0.04, 0.05, 0x1a1410, hd);
+  for (const s of [-1, 1]) {
+    shaped('round', x + 0.38, 0.45, z + s * 0.08, 0.05, 0.13, 0.08, 0x8a5a2b, hd);
+    shaped('round', x + 0.54, 0.38, z + s * 0.07, 0.03, 0.03, 0.03, 0x111111, { ...hd, kind: SURF.CERAMIC });
+    shaped('round', x + 0.32, 0.06, z + s * 0.12, 0.34, 0.09, 0.09, B2, S);
+    shaped('round', x - 0.25, 0.09, z + s * 0.15, 0.32, 0.16, 0.12, B2, S);
+  }
+  shaped('round', x - 0.43, 0.14, z + 0.08, 0.3, 0.07, 0.07, B2, { ...S, life: [x - 0.3, z, 0.7, 2] });
+  for (let i = from; i < B.l.length; i++) B.l[i].animal = 1;
   col(x - 0.4, x + 0.6, 0, 0.4, z - 0.2, z + 0.2);
 }
 

@@ -103,6 +103,8 @@ function attack(kind) {
     hit: false,
   };
 }
+const FORCE = { punch: 42, slap: 24, shot: 58, bump: 30 },
+  HURT = { punch: 1, slap: 0.6, shot: 2, bump: 0.5 };
 function doHit(kind) {
   if (swatMos(kind)) return;
   const cp = Math.cos(P.pitch),
@@ -131,7 +133,6 @@ function doHit(kind) {
     toast('Tapri pe shanti, bhai. Yahan maar-peet nahi.');
     return;
   }
-  const J = kind == 'punch' ? 42 : 24;
   if (tg.kind && tg.mass) {
     const cp = Math.cos(P.pitch),
       dir = [-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp];
@@ -141,6 +142,11 @@ function doHit(kind) {
     relieve(1.2, PROP_VALUE[tg.kind] ?? 500);
     return;
   }
+  strikePerson(tg, kind);
+}
+/** Knock a person about: an actor or a static PEOPLE record. kind: punch | slap | shot | bump */
+function strikePerson(tg, kind) {
+  const J = FORCE[kind] ?? 24;
   const wasSeated = !tg.root && tg.seat;
   const a = tg.root ? tg : convert(tg);
   let dx = a.x - P.x,
@@ -148,8 +154,8 @@ function doHit(kind) {
   const d = Math.hypot(dx, dz) || 1;
   dx /= d;
   dz /= d;
-  thud(kind);
-  P.shake = kind == 'punch' ? 0.06 : 0.035;
+  thud(kind == 'slap' ? 'slap' : 'punch');
+  if (kind != 'shot') P.shake = kind == 'punch' ? 0.06 : 0.035;
   if (!a.stars) makeStars(a);
   if (wasSeated) {
     const sd = R() < 0.5 ? 1 : -1,
@@ -174,7 +180,7 @@ function doHit(kind) {
     return;
   }
   a.yaw = Math.atan2(-dx, -dz);
-  a.hp -= kind == 'punch' ? 1 : 0.6;
+  a.hp -= HURT[kind] ?? 0.6;
   if (a.hp <= 0) {
     if (!ragdoll(a, dx, dz, J * 1.3, false)) {
       a.st = 'down';
@@ -183,7 +189,7 @@ function doHit(kind) {
   } else {
     a.st = 'hit';
     a.t = 0;
-    const k = (kind == 'punch' ? 1.6 : 0.9) * (a.boss ? 0.6 : 1);
+    const k = (kind == 'slap' ? 0.9 : kind == 'shot' ? 2.4 : 1.6) * (a.boss ? 0.6 : 1);
     a.vx = dx * k;
     a.vz = dz * k;
     a.tv -= kind == 'punch' ? 7 : 3.5;
@@ -202,4 +208,4 @@ function personHit(a, kind, dir, down) {
   else relieve(down ? 3 : 1, 0);
 }
 
-export { attack, doHit };
+export { PROP_VALUE, attack, doHit, strikePerson };

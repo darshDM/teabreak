@@ -5,7 +5,7 @@ import { disableCollider } from './physics.js';
 import { relieve, score } from './score.js';
 
 /** Base damage per hit kind (before `power`). An entity can override with def.damage(hit). */
-export const BASE_DAMAGE = { punch: 1, slap: 0.6, kick: 1.4, throw: 0.5, impact: 1, script: 1 };
+export const BASE_DAMAGE = { punch: 1, slap: 0.6, kick: 1.4, throw: 0.5, shot: 1.5, impact: 1, script: 1 };
 
 function stageOf(self) {
   const f = self.hp / self.hpMax;

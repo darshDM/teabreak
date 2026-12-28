@@ -8,7 +8,7 @@ import { scene } from '../core/engine.js';
 import { R, pick } from '../core/math.js';
 import { UB } from '../core/mesh.js';
 import { emit } from '../core/particles.js';
-import { PW, impactSound, pmat, statics } from '../core/physics.js';
+import { PW, YOU, impactSound, pmat, statics } from '../core/physics.js';
 import { hurtPerson } from '../core/damage.js';
 import { react } from '../core/reactions.js';
 import { relieve } from '../core/score.js';
@@ -17,6 +17,7 @@ import { V, chaiG, cigG, shardM } from './hands.js';
 import { HELD } from './held.js';
 import { P } from './player.js';
 import { DLG } from '../ui/dialogue.js';
+import { SurfaceMaterial } from '../core/surface.js';
 
 // ---------- throwing: glass shatters + chai splash, cigarette keeps smouldering ----------
 const THROWN = [],
@@ -37,7 +38,7 @@ function cigMesh(len) {
   scene.add(g);
   const pa = new THREE.Mesh(
     new THREE.CylinderGeometry(r, r, pl, 10),
-    new THREE.MeshLambertMaterial({
+    new SurfaceMaterial({
       color: 0xf7f7f2,
     }),
   );
@@ -45,7 +46,7 @@ function cigMesh(len) {
   g.add(pa);
   const fi = new THREE.Mesh(
     new THREE.CylinderGeometry(r * 1.04, r * 1.04, 0.03, 10),
-    new THREE.MeshLambertMaterial({
+    new SurfaceMaterial({
       color: 0xd98b3a,
     }),
   );
@@ -118,6 +119,7 @@ function releaseThrow(type) {
   body.position.set(wp.x, wp.y, wp.z);
   body.velocity.set(f[0] * sp, f[1] * sp + 2, f[2] * sp);
   body.linearDamping = 0.01;
+  body.collisionFilterMask = ~YOU; // leaves your hand without bumping into you
   body.thrown = type; // entities hit by it take 'throw' damage (core/damage.js impactEntity)
   PW.addBody(body);
   statics(wp.x, P.y, wp.z);

@@ -25,6 +25,7 @@ function buy(type) {
     toast('Wallet khaali hai!');
     return;
   }
+  if (type == 'cig' && state.WEP === 'pistol') state.WEP = 'fists'; // needs that hand
   money -= price;
   $('wallet').textContent = 'Wallet ₹' + money;
   HELD[type] = {

@@ -22,8 +22,8 @@ const HIDE = ['Main meeting mein hoon...', 'Shhh... out of office hoon.', 'Yahan
 const FLUSHED = 'Theek hai, theek hai! Nikal raha hoon!';
 const BACK = 'Chalo... ab sab normal hai na?';
 
-const RUN_SPEED = 2.6,
-  WALK_SPEED = 0.9;
+const RUN_SPEED = 3.7,
+  WALK_SPEED = 1.15;
 
 export default defineEntity({
   id: 'boss-khanna',
@@ -276,6 +276,9 @@ function walk(ctx, self, tx, tz, speed, dt, near) {
   const s = Math.sin(d.ph) * (speed > 2 ? 0.9 : 0.5) * mv;
   a.legs[0].rotation.x = s;
   a.legs[1].rotation.x = -s;
+  const c = Math.cos(d.ph) * (speed > 2 ? 1.3 : 0.7) * mv; // knees fold as the foot comes forward
+  a.knees[0].rotation.x = 0.1 + Math.max(0, -c);
+  a.knees[1].rotation.x = 0.1 + Math.max(0, c);
   return false;
 }
 

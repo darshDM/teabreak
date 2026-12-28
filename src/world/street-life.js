@@ -1,12 +1,15 @@
 // Walkers on the footpaths and traffic on the road.
 import * as THREE from 'three';
-import { actorFrom, makeBody } from '../core/actors.js';
+import { actorFrom, gait, makeBody } from '../core/actors.js';
 import { horn } from '../core/audio.js';
 import { scene } from '../core/engine.js';
 import { R, pick } from '../core/math.js';
-import { gb } from '../core/mesh.js';
+import { gb, gr } from '../core/mesh.js';
+import { SURF } from '../core/surface.js';
 import { P } from '../player/player.js';
-import { toast } from '../ui/hud.js';
+import { clump } from '../core/clump.js';
+import { pop, toast } from '../ui/hud.js';
+import { autoModel, carModel, scooterModel, wheelParts } from './vehicles.js';
 import { HR, PA, SH, SK } from './palette.js';
 
 // ---------- street life: walkers + traffic (add more entries to WALK / CARS) ----------
@@ -23,15 +26,15 @@ function walker(o) {
   const P2 = makeBody(c, {
     noBadge: R() < 0.5,
   });
-  if (o.bag) gb(P2.body, 0, 1.15, -0.2, 0.36, 0.45, 0.16, o.bag);
+  if (o.bag) gr(P2.body, 0, 1.15, -0.2, 0.36, 0.45, 0.18, o.bag, SURF.FABRIC);
   if (R() < 0.4) {
-    gb(P2.arms[1], 0, -0.68, 0.06, 0.08, 0.14, 0.02, 0x111111);
+    gb(P2.elbows[1], 0, -0.3, 0.06, 0.08, 0.14, 0.02, 0x111111);
   }
   const a = actorFrom(P2, o.x, 0, o.z, o.dir > 0 ? Math.PI / 2 : -Math.PI / 2, 2, c, {});
   Object.assign(a, {
     kind: 'walk',
     dir: o.dir,
-    sp: o.sp || 1.3,
+    sp: o.sp || 1.55,
     x0: o.x0,
     x1: o.x1,
     ph: R() * 6,
@@ -39,66 +42,57 @@ function walker(o) {
   LIFE.push(a);
 }
 function vehicle(o) {
-  const g = new THREE.Group();
+  const g = new THREE.Group(),
+    body = new THREE.Group(); // leans when braking; the wheels stay on the road
   scene.add(g);
-  const c = o.c;
-  if (o.t == 'auto') {
-    gb(g, 0, 0.5, 0, 2.4, 0.45, 1.3, 0x2e9e4f);
-    gb(g, 1.05, 0.95, 0, 0.3, 0.9, 1.1, 0x2e9e4f);
-    gb(g, 1, 1.45, 0, 0.06, 0.55, 1, 0x9fd0ef);
-    gb(g, -0.1, 1.78, 0, 2.1, 0.12, 1.36, 0xf5c518);
-    gb(g, -0.85, 0.95, 0, 0.3, 0.5, 1.2, 0x1e1e1e);
-    gb(g, 1.21, 0.85, 0, 0.02, 0.15, 0.15, 0xfff3b0, true);
-    for (const sz of [-1, 1]) {
-      gb(g, -0.65, 1.45, sz * 0.66, 1, 0.55, 0.05, 0xf5c518);
-      gb(g, -0.8, 0.25, sz * 0.6, 0.45, 0.45, 0.2, 0x161616);
-    }
-    gb(g, 1, 0.25, 0, 0.45, 0.45, 0.18, 0x161616);
-    gb(g, 0.55, 1.05, 0, 0.3, 0.5, 0.4, pick(SH));
-    gb(g, 0.55, 1.45, 0, 0.26, 0.26, 0.26, pick(SK));
-  } else if (o.t == 'car') {
-    gb(g, 0, 0.65, 0, 4, 0.7, 1.8, c);
-    gb(g, -0.2, 1.25, 0, 2.2, 0.6, 1.6, 0x9fc4dc);
-    gb(g, -0.2, 1.57, 0, 2.3, 0.06, 1.7, c);
-    gb(g, 2.01, 0.7, -0.6, 0.02, 0.15, 0.3, 0xfff3b0, true);
-    gb(g, 2.01, 0.7, 0.6, 0.02, 0.15, 0.3, 0xfff3b0, true);
-    gb(g, -2.01, 0.7, -0.6, 0.02, 0.15, 0.3, 0xe23b3b, true);
-    gb(g, -2.01, 0.7, 0.6, 0.02, 0.15, 0.3, 0xe23b3b, true);
-    for (const wx of [-1.3, 1.3]) for (const wz of [-0.9, 0.9]) gb(g, wx, 0.35, wz, 0.7, 0.7, 0.25, 0x1c1c1c);
-  } else {
-    gb(g, 0, 0.45, 0, 1.1, 0.35, 0.35, c);
-    gb(g, 0.15, 0.68, 0, 0.6, 0.1, 0.3, 0x141414);
-    gb(g, 0.5, 0.8, 0, 0.12, 0.7, 0.36, c);
-    gb(g, 0.5, 1.18, 0, 0.05, 0.05, 0.62, 0x2f343b);
-    gb(g, -0.45, 0.22, 0, 0.44, 0.44, 0.1, 0x161616);
-    gb(g, 0.45, 0.22, 0, 0.44, 0.44, 0.1, 0x161616);
-    gb(g, 0.05, 1.05, 0, 0.24, 0.5, 0.4, pick(SH));
-    gb(g, 0.05, 1.5, 0, 0.28, 0.28, 0.28, pick(SK));
-    gb(g, 0.05, 1.6, 0, 0.32, 0.2, 0.32, o.helmet || 0xe23b3b);
-    gb(g, 0.3, 1.0, -0.15, 0.36, 0.1, 0.1, pick(SH));
-    gb(g, 0.3, 1.0, 0.15, 0.36, 0.1, 0.1, pick(SH));
-    gb(g, 0.15, 0.6, -0.2, 0.4, 0.14, 0.14, pick(PA));
-    gb(g, 0.15, 0.6, 0.2, 0.4, 0.14, 0.14, pick(PA));
-  }
+  g.add(body);
+  const r = { sh: pick(SH), pa: pick(PA), sk: pick(SK), hr: pick(HR), helmet: o.helmet || 0xe23b3b },
+    m = o.t == 'auto' ? autoModel(r) : o.t == 'car' ? carModel(o.c) : scooterModel(o.c, r);
+  clump(body, m.parts);
+  const wheels = m.wheels.map(([x, y, z, rad, w]) => {
+    const h = new THREE.Group();
+    h.position.set(x, y, z);
+    clump(h, wheelParts(rad, w));
+    g.add(h);
+    return { h, rad };
+  });
   LIFE.push({
     g,
+    body,
+    wheels,
     kind: 'car',
     x: o.x,
     z: o.z,
     dir: o.dir,
     sp: o.sp,
-    len: o.t == 'car' ? 4.2 : o.t == 'auto' ? 2.6 : 1.3,
+    v: o.sp,
+    len: m.len,
     honk: 0,
   });
 }
+/** Gunshots and explosions: walkers near (x, z) bolt away from it for a few seconds. */
+function scare(x, z, r = 22) {
+  for (const a of LIFE) {
+    if (a.kind != 'walk' || a.st !== 'ok' || Math.hypot(a.x - x, a.z - z) > r) continue;
+    if (!(a.panic > 0) && R() < 0.5) pop(a, pick(PANIC));
+    a.panic = 5 + R() * 3;
+    a.dir = a.x >= x ? 1 : -1;
+  }
+}
+const PANIC = ['Bhaagooo!', 'Arre baap re!', 'Police! Police!', 'Mummyyy!', 'Yeh kya ho raha hai?!'];
 function updLife(dt, t) {
   for (const a of LIFE) {
     if (a.kind == 'walk') {
-      if (a.st !== 'ok') continue;
+      if (a.st !== 'ok') {
+        a.v = 0;
+        continue;
+      }
+      a.panic = Math.max(0, (a.panic || 0) - dt);
       const ahead = a.x + a.dir * 0.9,
         block = Math.abs(P.z - a.z) < 0.6 && Math.abs(P.x - ahead) < 0.6 && Math.abs(P.y) < 0.5;
-      const v = block ? 0 : a.sp;
-      a.x += a.dir * v * dt;
+      const want = block ? 0 : a.panic > 0 ? 4.6 : a.sp;
+      a.v = (a.v || 0) + (want - (a.v || 0)) * Math.min(1, dt * 5);
+      a.x += a.dir * a.v * dt;
       if (a.x > a.x1) {
         a.x = a.x1;
         a.dir = -1;
@@ -107,20 +101,36 @@ function updLife(dt, t) {
         a.x = a.x0;
         a.dir = 1;
       }
-      a.ph += dt * v * 4.2;
-      const s2 = Math.sin(a.ph) * 0.55 * (v > 0 ? 1 : 0);
-      a.legs[0].rotation.x = s2;
-      a.legs[1].rotation.x = -s2;
-      a.arms[0].rotation.x = -s2 * 0.7;
-      a.arms[1].rotation.x = s2 * 0.7;
-      a.yaw = a.dir > 0 ? Math.PI / 2 : -Math.PI / 2;
+      // stride length grows with speed, so feet don't skate
+      const run = a.v > 2.6;
+      a.ph += (dt * a.v * Math.PI * 2) / (run ? 2.3 : 1.45);
+      gait(a, a.ph, Math.min(1.7, run ? 1.1 + a.v * 0.12 : a.v / 1.4));
+      const face = a.dir > 0 ? Math.PI / 2 : -Math.PI / 2,
+        d = Math.atan2(Math.sin(face - a.yaw), Math.cos(face - a.yaw));
+      a.yaw += d * Math.min(1, dt * 8);
     } else {
-      const front = a.x + a.dir * (a.len / 2 + 3.5),
-        block =
-          Math.abs(P.z - a.z) < 1.4 &&
-          (a.dir > 0 ? P.x > a.x && P.x < front : P.x < a.x && P.x > front) &&
-          P.y < 0.6;
-      if (block) {
+      // look ahead: the player on the road or a slower vehicle in this lane
+      let want = a.sp,
+        gap = 1e9;
+      const nose = a.x + a.dir * (a.len / 2),
+        d = (P.x - nose) * a.dir;
+      let me = false;
+      if (Math.abs(P.z - a.z) < 1.4 && P.y < 0.6 && d > -a.len * 0.4) {
+        gap = d;
+        me = true;
+      }
+      for (const b of LIFE)
+        if (b !== a && b.kind == 'car' && b.dir === a.dir && Math.abs(b.z - a.z) < 1) {
+          const q = (b.x - nose) * a.dir - b.len / 2;
+          if (q > -a.len && q < gap) {
+            gap = q;
+            me = false;
+          }
+        }
+      if (gap < 14) want = Math.min(want, Math.max(0, (gap - (me ? 2.4 : 1.6)) * 1.1));
+      const acc = Math.max(-14, Math.min(3.2, (want - a.v) * 4));
+      a.v = Math.max(0, a.v + acc * dt);
+      if (me && gap < 5) {
         a.honk -= dt;
         if (a.honk <= 0) {
           a.honk = 3.5;
@@ -129,9 +139,15 @@ function updLife(dt, t) {
             pick(['Peep peep! Side do bhaiya!', 'Paaaam! Road pe kya kar rahe ho?', 'Honk! Dekh ke chalo!']),
           );
         }
-      } else a.x += a.dir * a.sp * dt;
+      }
+      a.x += a.dir * a.v * dt;
       if (a.x > 95) a.x = -95;
       if (a.x < -95) a.x = 95;
+      // suspension: nose dives when braking, a little road shake
+      a.dive = (a.dive || 0) + (-acc * 0.0045 - (a.dive || 0)) * Math.min(1, dt * 7);
+      a.body.rotation.z = -a.dive;
+      a.body.position.y = Math.sin(t * 17 + a.x * 2.1) * 0.006 * Math.min(1, a.v / 4);
+      for (const w of a.wheels) w.h.rotation.z -= (a.v * dt) / w.rad;
       a.g.position.set(a.x, 0, a.z);
       a.g.rotation.y = a.dir > 0 ? 0 : Math.PI;
     }
@@ -140,4 +156,4 @@ function updLife(dt, t) {
 
 // ---------- recorded voice clips (Hindi neural voices, pre-generated) + horn ----------
 
-export { LIFE, updLife, vehicle, walker };
+export { LIFE, scare, updLife, vehicle, walker };

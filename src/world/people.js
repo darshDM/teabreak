@@ -1,9 +1,11 @@
 // Static (instanced) people: seated at desks or standing; name tags and talkable NPCs.
 import * as THREE from 'three';
-import { B, col, cols, mk, pend, pmark } from '../core/builders.js';
+import { B } from '../core/batch.js';
+import { col, cols, mk, pend, pmark } from '../core/builders.js';
 import { scene } from '../core/engine.js';
 import { R, pick } from '../core/math.js';
 import { NPCS, PEOPLE } from '../core/state.js';
+import { foreArm, headParts, shin, thigh, torsoParts, upperArm } from './figure.js';
 import { CHAI, CHAIR, DARK, HR, PA, SH, SK } from './palette.js';
 
 function person(L, seat, o = {}) {
@@ -13,49 +15,47 @@ function person(L, seat, o = {}) {
     pa = o.pa ?? pick(PA),
     longH = R() < 0.4,
     kurta = !o.sh && R() < 0.25;
-  const by = seat ? 0 : 0.16,
-    fz = seat ? 0.04 : 0.121;
-  if (seat) {
-    L(0, 0.62, 0.1, 0.36, 0.16, 0.5, pa);
-    L(0, 0.32, 0.33, 0.36, 0.5, 0.15, pa);
-    L(0, 0.04, 0.4, 0.38, 0.08, 0.24, 0x1f1f1f);
-    if (kurta) L(0, 0.72, 0.05, 0.43, 0.06, 0.42, sh);
-  } else {
-    L(-0.1, 0.42, 0, 0.16, 0.84, 0.2, pa);
-    L(0.1, 0.42, 0, 0.16, 0.84, 0.2, pa);
-    L(0, 0.04, 0.04, 0.42, 0.08, 0.28, 0x1f1f1f);
-    if (kurta) L(0, 0.78, 0, 0.46, 0.32, 0.26, sh);
-  }
-  const ty = seat ? 0.97 : 1.13,
-    ay = seat ? 0.98 : 1.1;
-  L(0, ty, seat ? -0.08 : 0, 0.42, 0.56, 0.24, sh);
-  if (!o.noBadge) {
-    L(0, ty + 0.06, seat ? fz : fz, 0.035, 0.32, 0.012, 0x1d4ed8);
-    L(0, ty - 0.15, seat ? fz + 0.004 : fz + 0.004, 0.1, 0.13, 0.012, 0xffffff);
-  }
-  for (const sx of [-1, 1]) {
-    if (seat) {
-      L(sx * 0.27, ay, -0.06, 0.12, 0.4, 0.14, sh);
-      L(sx * 0.27, 0.8, 0.17, 0.11, 0.11, 0.36, sk);
-    } else {
-      L(sx * 0.28, ay, 0, 0.12, 0.58, 0.14, sh);
-      L(sx * 0.28, 0.76, 0, 0.11, 0.12, 0.13, sk);
+  const c = { sh, sk, hr, pa, longH, kurta };
+  // one body part placed in the person's frame; sway: 1 body, 2 head, 3 typing hand (see surface.js)
+  const add = (parts, ox, oy, oz, sway = 0, tip = 0) => {
+    const ct = Math.cos(tip),
+      st = Math.sin(tip);
+    for (const [shape, x, y, z, w, h, d, col, kind] of parts) {
+      const yy = y * ct - z * st,
+        zz = y * st + z * ct; // limbs only ever tip by a right angle, so boxes stay axis-aligned
+      const e = tip ? L(ox + x, oy + yy, oz + zz, w, d, h, col) : L(ox + x, oy + y, oz + z, w, h, d, col);
+      if (shape !== 'box') e.shape = shape;
+      e.kind = kind;
+      e.sway = sway;
     }
+  };
+  const Q = Math.PI / 2;
+  if (seat) {
+    for (const s of [-1, 1]) {
+      add(thigh(c), s * 0.1, 0.6, 0.12, 0, -Q);
+      add(shin(c), s * 0.1, 0.24, 0.35);
+      add(upperArm(c), s * 0.27, 1.02, -0.04, 1);
+      add(foreArm(c), s * 0.25, 0.83, 0.14, 3, -Q);
+    }
+    add(torsoParts(c, o), 0, 0.94, -0.07, 1);
+    add(headParts(c, o), 0, 1.42, -0.05, 2);
+  } else {
+    for (const s of [-1, 1]) {
+      add(thigh(c), s * 0.1, 0.64, 0);
+      add(shin(c), s * 0.1, 0.215, 0);
+      add(upperArm(c), s * 0.28, 1.24, 0, 1);
+      if (s > 0 && (o.chai || o.cig)) add(foreArm(c), 0.28, 1.08, 0.13, 1, -Q);
+      else add(foreArm(c), s * 0.28, 0.95, 0.01, 1);
+    }
+    add(torsoParts(c, o), 0, 1.13, 0, 1);
+    add(headParts(c, o), 0, 1.6, 0, 2);
   }
-  if (o.chai) L(0.28, 0.86, 0.1, 0.06, 0.09, 0.06, CHAI);
+  if (o.chai) L(0.28, 1.13, 0.31, 0.05, 0.09, 0.05, CHAI).sway = 1;
   if (o.cig) {
-    L(0.28, 0.84, 0.14, 0.012, 0.012, 0.08, 0xf5f5f5);
-    L(0.28, 0.84, 0.1, 0.013, 0.013, 0.025, 0xd98b3a);
-    L(0.28, 0.84, 0.185, 0.014, 0.014, 0.01, 0xff5a1a, 'b');
+    L(0.28, 1.12, 0.35, 0.012, 0.012, 0.08, 0xf5f5f5);
+    L(0.28, 1.12, 0.31, 0.013, 0.013, 0.025, 0xd98b3a);
+    L(0.28, 1.12, 0.395, 0.014, 0.014, 0.01, 0xff5a1a, 'b');
   }
-  const hy = seat ? 1.42 : 1.6,
-    hz = seat ? -0.06 : 0;
-  L(0, hy, hz, 0.3, 0.3, 0.3, sk);
-  L(0, hy + 0.17, hz, 0.32, 0.06, 0.32, hr);
-  L(0, hy + 0.04, hz - 0.15, 0.32, 0.26, 0.04, hr);
-  if (longH) L(0, hy - 0.12, hz - 0.17, 0.3, 0.4, 0.05, hr);
-  L(-0.07, hy + 0.02, hz + 0.152, 0.05, 0.04, 0.01, 0x1b1b1b);
-  L(0.07, hy + 0.02, hz + 0.152, 0.05, 0.04, 0.01, 0x1b1b1b);
   return {
     sh,
     sk,
@@ -64,6 +64,11 @@ function person(L, seat, o = {}) {
     longH,
     kurta,
   };
+}
+/** Give the boxes added since i0 their idle motion around the person at x, z. */
+function enliven(i0, x, z) {
+  const phase = Math.abs(Math.sin(x * 12.9 + z * 78.2) * 43.7) % 6.28;
+  for (let i = i0; i < B.l.length; i++) if (B.l[i].sway) B.l[i].life = [x, z, phase, B.l[i].sway];
 }
 function seated(x, b, cz, d, isP, collide = true) {
   const L = mk(x, b, cz, 0, d),
@@ -83,6 +88,8 @@ function seated(x, b, cz, d, isP, collide = true) {
   if (isP) {
     const i0 = B.l.length,
       c = person(L, true);
+    enliven(i0, x, cz);
+    chair.sitter = 1; // occupied: running into it does not send it rolling
     PEOPLE.push({
       x,
       b,
@@ -100,20 +107,21 @@ function seated(x, b, cz, d, isP, collide = true) {
 }
 function standing(x, b, z, fx, fz, o) {
   const i0 = B.l.length,
-    c = person(mk(x, b, z, fx, fz), false, o),
-    r = {
-      x,
-      b,
-      z,
-      fx,
-      fz,
-      seat: 0,
-      i0,
-      i1: B.l.length,
-      c,
-      ci: cols.length,
-      o: o || {},
-    };
+    c = person(mk(x, b, z, fx, fz), false, o);
+  enliven(i0, x, z);
+  const r = {
+    x,
+    b,
+    z,
+    fx,
+    fz,
+    seat: 0,
+    i0,
+    i1: B.l.length,
+    c,
+    ci: cols.length,
+    o: o || {},
+  };
   PEOPLE.push(r);
   cols[col(x - 0.3, x + 0.3, b, b + 1.8, z - 0.3, z + 0.3)].dyn = 1;
   return r;

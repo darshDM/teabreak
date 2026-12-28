@@ -1,12 +1,16 @@
 // Animated people (actors): body rig, hit/down/up states, converting static people into actors.
 import * as THREE from 'three';
+import { B } from './batch.js';
 import { cols } from './builders.js';
 import { hitsS } from './collision.js';
 import { doHit } from './combat.js';
 import { scene } from './engine.js';
 import { R, lerp } from './math.js';
+import { P } from '../player/player.js';
 import { gb } from './mesh.js';
 import { ACTORS, IM, NPCS, state } from './state.js';
+import { clump } from './clump.js';
+import { foreArm, headParts, shin, thigh, torsoParts, upperArm } from '../world/figure.js';
 
 function makeBody(c, o = {}) {
   const root = new THREE.Group(),
@@ -15,48 +19,69 @@ function makeBody(c, o = {}) {
   scene.add(root);
   const W = o.wide || 1;
   const legs = [],
-    arms = [];
-  for (const sx of [-1, 1]) {
-    const l = new THREE.Group();
-    l.position.set(sx * 0.1 * W, 0.84, 0);
-    body.add(l);
-    gb(l, 0, -0.42, 0, 0.16, 0.84, 0.2, c.pa);
-    gb(l, 0, -0.8, 0.04, 0.17, 0.08, 0.28, 0x1f1f1f);
-    legs.push(l);
-    const a = new THREE.Group();
-    a.position.set(sx * (0.22 * W + 0.06), 1.4, 0);
-    body.add(a);
-    gb(a, 0, -0.29, 0, 0.12, 0.58, 0.14, c.sh);
-    gb(a, 0, -0.62, 0, 0.11, 0.12, 0.13, c.sk);
-    arms.push(a);
-  }
-  if (c.kurta) gb(body, 0, 0.78, 0, 0.46, 0.32, 0.26, c.sh);
-  gb(body, 0, 1.13, 0, 0.44 * W, 0.6, 0.24 * W, c.sh);
-  if (!o.noBadge) {
-    gb(body, 0, 1.19, 0.121 * W, 0.035, 0.32, 0.012, 0x1d4ed8);
-    gb(body, 0, 0.98, 0.125 * W, 0.1, 0.13, 0.012, 0xffffff);
-  }
-  const head = new THREE.Group();
-  head.position.set(0, 1.45, 0);
-  body.add(head);
-  gb(head, 0, 0.15, 0, 0.3, 0.3, 0.3, c.sk);
-  if (!o.bald) gb(head, 0, 0.32, 0, 0.32, 0.06, 0.32, c.hr);
-  else {
-    gb(head, -0.15, 0.2, 0, 0.02, 0.12, 0.3, c.hr);
-    gb(head, 0.15, 0.2, 0, 0.02, 0.12, 0.3, c.hr);
-  }
-  gb(head, 0, 0.2, -0.15, 0.32, 0.24, 0.04, c.hr);
-  if (c.longH) gb(head, 0, 0.03, -0.17, 0.3, 0.4, 0.05, c.hr);
-  gb(head, -0.07, 0.17, 0.152, 0.05, 0.04, 0.01, 0x1b1b1b);
-  gb(head, 0.07, 0.17, 0.152, 0.05, 0.04, 0.01, 0x1b1b1b);
-  if (o.extra) o.extra(body, head);
-  return {
-    root,
-    body,
-    head,
-    legs,
-    arms,
+    arms = [],
+    knees = [],
+    elbows = [];
+  const joint = (par, x, y, z) => {
+    const g = new THREE.Group();
+    g.position.set(x, y, z);
+    par.add(g);
+    return g;
   };
+  const at = (parts, dy) => parts.map((p) => [p[0], p[1], p[2] + dy, ...p.slice(3)]);
+  for (const sx of [-1, 1]) {
+    const l = joint(body, sx * 0.1 * W, 0.84, 0),
+      k = joint(l, 0, -0.42, 0);
+    clump(l, at(thigh(c), -0.2));
+    clump(k, at(shin(c), -0.205));
+    legs.push(l);
+    knees.push(k);
+    const a = joint(body, sx * (0.22 * W + 0.05), 1.38, 0),
+      e = joint(a, 0, -0.3, 0);
+    clump(a, at(upperArm(c), -0.14));
+    clump(e, at(foreArm(c), -0.13));
+    a.elbow = e;
+    arms.push(a);
+    elbows.push(e);
+  }
+  clump(body, at(torsoParts(c, o), 1.13));
+  const head = joint(body, 0, 1.45, 0);
+  clump(head, at(headParts(c, o), 0.15));
+  if (o.extra) o.extra(body, head);
+  return { root, body, head, legs, arms, knees, elbows };
+}
+/**
+ * Walk or run pose for phase ph (radians, one full stride = 2π) and strength k (0 stand .. 1 walk .. 1.6 run):
+ * hips swing, knees fold on the way forward, arms counter-swing with bent elbows, the body bobs and leans.
+ */
+function gait(a, ph, k) {
+  for (let i = 0; i < 2; i++) {
+    const p = ph + i * Math.PI,
+      s = Math.sin(p);
+    a.legs[i].rotation.x = -s * 0.5 * k;
+    a.knees[i].rotation.x = (0.08 + 0.75 * Math.max(0, Math.cos(p)) + 0.12 * Math.max(0, -s)) * k;
+    a.arms[i].rotation.x = s * 0.42 * k;
+    a.arms[i].rotation.z = (i ? 1 : -1) * 0.05;
+    a.elbows[i].rotation.x =
+      -0.22 - (0.2 + Math.max(0, k - 0.9) * 1.3) * Math.min(1, k) - Math.max(0, -s) * 0.25 * k;
+  }
+  a.body.position.y = Math.abs(Math.cos(ph)) * 0.035 * k - 0.015 * k;
+  a.body.rotation.z = Math.sin(ph) * 0.025 * k;
+  a.body.rotation.y = Math.sin(ph) * 0.07 * k;
+  a.lean = Math.max(0, k - 0.9) * 0.22;
+}
+/** Settle back into a relaxed stand (call every frame while not walking). */
+function rest(a, dt) {
+  const q = Math.exp(-dt * 8);
+  for (let i = 0; i < 2; i++) {
+    a.legs[i].rotation.x *= q;
+    a.knees[i].rotation.x *= q;
+    a.elbows[i].rotation.x += (-0.18 - a.elbows[i].rotation.x) * (1 - q);
+  }
+  a.body.position.y *= q;
+  a.body.rotation.y *= q;
+  a.body.rotation.z *= q;
+  a.lean = (a.lean || 0) * q;
 }
 function actorFrom(parts, x, b, z, yaw, hp, colors, look) {
   const a = {
@@ -93,7 +118,10 @@ const ZM = new THREE.Matrix4().makeScale(0, 0, 0);
 function convert(rec) {
   if (rec.actor) return rec.actor;
   const im = IM.l;
-  for (let i = rec.i0; i < rec.i1; i++) im.setMatrixAt(i, ZM);
+  for (let i = rec.i0; i < rec.i1; i++) {
+    im.setMatrixAt(i, ZM);
+    B.l[i].gone = true;
+  }
   im.instanceMatrix.needsUpdate = true;
   if (rec.ci >= 0) {
     cols[rec.ci][2] = -99;
@@ -191,7 +219,23 @@ function updActors(dt) {
         a.hp = a.hpMax;
         a.body.rotation.x = 0;
       }
-    } else a.body.rotation.x = a.tilt;
+    } else {
+      a.body.rotation.x = a.tilt + (a.lean || 0);
+      a.breath = (a.breath ?? Math.random() * 6) + dt;
+      if (!a.kind) {
+        rest(a, dt); // standing around: breathe, look about
+        a.head.rotation.z = Math.sin(a.breath * 0.6) * 0.04;
+        a.body.position.y += Math.sin(a.breath * 1.7) * 0.0008;
+      }
+    }
+    if (a.st !== 'ok') {
+      const k = a.st == 'hit' ? a.flail : fall;
+      for (let i = 0; i < 2; i++) {
+        a.knees[i].rotation.x += (k * (0.5 + i * 0.35) - a.knees[i].rotation.x) * Math.min(1, dt * 12);
+        a.elbows[i].rotation.x +=
+          (-0.2 - k * (0.8 + i * 0.4) - a.elbows[i].rotation.x) * Math.min(1, dt * 12);
+      }
+    }
     for (const [i, ar] of a.arms.entries()) {
       if (a.kind == 'walk' && a.st == 'ok') continue;
       ar.rotation.x = a.flail
@@ -201,7 +245,19 @@ function updActors(dt) {
           : ar.rotation.x * Math.exp(-dt * 6);
       ar.rotation.z = (i ? -1 : 1) * (a.st == 'down' ? 1.1 * fall : 0);
     }
-    a.head.rotation.y = a.hy;
+    // people nearby look at you
+    if (a.st == 'ok') {
+      const dx = P.x - a.x,
+        dz = P.z - a.z;
+      let t = 0;
+      if (dx * dx + dz * dz < 16 && Math.abs(P.y - a.b) < 1.5) {
+        t = Math.atan2(dx, dz) - a.yaw;
+        t = Math.atan2(Math.sin(t), Math.cos(t));
+        t = Math.abs(t) > 1.9 ? 0 : Math.max(-1.1, Math.min(1.1, t));
+      }
+      a.look2 = (a.look2 || 0) + (t - (a.look2 || 0)) * Math.min(1, dt * 5);
+    } else a.look2 = 0;
+    a.head.rotation.y = a.hy + a.look2;
     a.head.rotation.x = a.hpi;
     if (a.stars) {
       const on = a.st == 'down' || a.st == 'up';
@@ -221,4 +277,4 @@ function updActors(dt) {
   }
 }
 
-export { ZM, actorFrom, convert, makeBody, makeStars, updActors };
+export { ZM, actorFrom, convert, gait, makeBody, makeStars, rest, updActors };

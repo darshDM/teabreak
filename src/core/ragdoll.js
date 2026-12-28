@@ -4,6 +4,9 @@ import * as CANNON from 'cannon-es';
 import { hitsS } from './collision.js';
 import { scene } from './engine.js';
 import { gb } from './mesh.js';
+import { clump } from './clump.js';
+import { SURF } from './surface.js';
+import { foreArm, headParts, shin, thigh, torsoParts, upperArm } from '../world/figure.js';
 import { PW, RAGS, impactSound, pmat, statics } from './physics.js';
 
 // ragdoll: 11 boxes + cone-twist joints, built in the actor's current pose
@@ -36,39 +39,28 @@ function partMesh(n, c, o) {
   const g = new THREE.Group();
   scene.add(g);
   const W = o.wide || 1;
-  if (n == 'pelvis') {
-    gb(g, 0, 0, 0, 0.44 * W, 0.18, 0.24 * W, c.sh);
-    gb(g, 0, -0.07, 0, 0.45 * W, 0.05, 0.25 * W, 0x2a2016);
-  } else if (n == 'chest') {
-    gb(g, 0, 0, 0, 0.44 * W, 0.42, 0.24 * W, c.sh);
-    if (!o.noBadge) {
-      gb(g, 0, 0.06, 0.121 * W, 0.035, 0.3, 0.012, 0x1d4ed8);
-      gb(g, 0, -0.13, 0.125 * W, 0.1, 0.13, 0.012, 0xffffff);
-    }
+  const move = (parts, dy) => parts.map((p) => [p[0], p[1], p[2] + dy, ...p.slice(3)]);
+  if (n == 'pelvis')
+    clump(g, [
+      ['round', 0, 0, 0, 0.42 * W, 0.22, 0.25 * W, c.pa, SURF.FABRIC],
+      ['box', 0, 0.05, 0, 0.39 * W, 0.035, 0.24 * W, 0x2a2016],
+    ]);
+  else if (n == 'chest') {
+    clump(
+      g,
+      move(torsoParts(c, o), -0.06).filter((p) => p[2] > -0.24),
+    );
     if (o.tie) gb(g, 0, 0.02, 0.152, 0.08, 0.38, 0.012, 0xb91c1c);
   } else if (n == 'head') {
-    gb(g, 0, 0, 0, 0.3, 0.3, 0.3, c.sk);
-    if (!o.bald) gb(g, 0, 0.17, 0, 0.32, 0.06, 0.32, c.hr);
-    else {
-      gb(g, -0.15, 0.05, 0, 0.02, 0.12, 0.3, c.hr);
-      gb(g, 0.15, 0.05, 0, 0.02, 0.12, 0.3, c.hr);
-    }
-    gb(g, 0, 0.05, -0.15, 0.32, 0.24, 0.04, c.hr);
-    gb(g, -0.07, 0.02, 0.152, 0.05, 0.04, 0.01, 0x1b1b1b);
-    gb(g, 0.07, 0.02, 0.152, 0.05, 0.04, 0.01, 0x1b1b1b);
+    clump(g, headParts(c, o));
     if (o.boss) {
       gb(g, 0, -0.07, 0.152, 0.17, 0.035, 0.012, 0x1b1b1b);
       gb(g, 0, 0.03, 0.155, 0.26, 0.05, 0.012, 0x111111);
     }
-  } else if (n[0] == 'u') gb(g, 0, 0, 0, 0.16, 0.4, 0.2, c.pa);
-  else if (n[0] == 'l') {
-    gb(g, 0, 0.02, 0, 0.16, 0.38, 0.2, c.pa);
-    gb(g, 0, -0.19, 0.04, 0.17, 0.08, 0.28, 0x1f1f1f);
-  } else if (n[0] == 'a') gb(g, 0, 0, 0, 0.12, 0.3, 0.14, c.sh);
-  else {
-    gb(g, 0, 0.04, 0, 0.11, 0.24, 0.13, c.sh);
-    gb(g, 0, -0.1, 0, 0.11, 0.12, 0.13, c.sk);
-  }
+  } else if (n[0] == 'u') clump(g, thigh(c));
+  else if (n[0] == 'l') clump(g, shin(c));
+  else if (n[0] == 'a') clump(g, upperArm(c));
+  else clump(g, foreArm(c));
   return g;
 }
 function ragdoll(a, dx, dz, J, seat) {
@@ -184,6 +176,7 @@ function endRag(rg) {
   for (const n in rg.bodies) {
     PW.removeBody(rg.bodies[n]);
     scene.remove(rg.meshes[n]);
+    rg.meshes[n].traverse((m) => m.isInstancedMesh && (m.geometry.dispose(), m.dispose()));
   }
   for (const k of rg.cons) PW.removeConstraint(k);
   RAGS.splice(RAGS.indexOf(rg), 1);

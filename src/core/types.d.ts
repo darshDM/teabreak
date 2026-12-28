@@ -19,7 +19,7 @@ export interface Anchor {
   [extra: string]: any;
 }
 
-export type HitKind = 'punch' | 'slap' | 'kick' | 'throw' | 'impact' | 'script';
+export type HitKind = 'punch' | 'slap' | 'kick' | 'throw' | 'shot' | 'impact' | 'script';
 
 export interface Hit {
   kind: HitKind;

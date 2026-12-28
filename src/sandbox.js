@@ -15,7 +15,9 @@ import { cam, renderer, scene } from './core/engine.js';
 import { emitters, stepParticles } from './core/particles.js';
 import { RAGS, physInit, stepPhys } from './core/physics.js';
 import { ENTITY_DEFS, INSTANCES, loadEntityDefs, spawn, updEntities } from './core/registry.js';
+import { adapt } from './core/gfx.js';
 import { resize } from './core/resize.js';
+import { GUN, primary, reload, secondary, setWeapon, updWeapon } from './player/weapons.js';
 import { renderScore, score } from './core/score.js';
 import { ACTORS, state } from './core/state.js';
 import { updPlayer } from './player/hands.js';
@@ -23,6 +25,9 @@ import { HELD, buy } from './player/held.js';
 import { P, update } from './player/player.js';
 import { throwItem } from './player/throwing.js';
 import { placePop } from './ui/hud.js';
+import { renderFrame } from './core/post.js';
+import { SURF, SurfaceMaterial } from './core/surface.js';
+import { updSky } from './world/sky.js';
 import './world/build.js'; // registers the zones' anchors (the world itself is not built here)
 
 const params = new URLSearchParams(location.search);
@@ -30,7 +35,7 @@ const params = new URLSearchParams(location.search);
 function floor() {
   const g = new THREE.Mesh(
     new THREE.PlaneGeometry(60, 60),
-    new THREE.MeshLambertMaterial({ color: 0xd9d4ca }),
+    new SurfaceMaterial({ color: 0xc9c5bd, kind: SURF.PAVING }),
   );
   g.rotation.x = -Math.PI / 2;
   g.receiveShadow = true;
@@ -79,9 +84,12 @@ function toolbar(ids, current) {
 
 let last = performance.now();
 function frame(t) {
-  const dt = Math.min(0.05, (t - last) / 1000);
+  const real = (t - last) / 1000,
+    dt = Math.min(0.05, real);
   last = t;
-  update(dt);
+  if (adapt(real)) resize();
+  update(Math.min(0.1, real)); // you keep your pace on slow devices; the world may slow down
+  updWeapon(dt);
   updPlayer(dt, t / 1000, P.sit ? 0 : P.mv || 0);
   updActors(dt);
   updEntities(ctx, dt);
@@ -91,7 +99,8 @@ function frame(t) {
   emitters(dt);
   stepParticles(dt);
   info();
-  renderer.render(scene, cam);
+  updSky(dt);
+  renderFrame();
   requestAnimationFrame(frame);
 }
 
@@ -137,6 +146,12 @@ setTimeout(() => {
     throwItem,
     hurt,
     breakEntity,
+    GUN,
+    setWeapon,
+    primary,
+    secondary,
+    reload,
+    renderer,
     ready: true,
   };
   const go = $('go');

@@ -1,20 +1,25 @@
 // The player: movement, collision, floors, sitting at your desk, context actions.
 import { say } from '../core/audio.js';
 import { surf } from '../core/builders.js';
-import { hitsS } from '../core/collision.js';
+import { hitsS, lastHitCol, topUnder } from '../core/collision.js';
+import { strikePerson } from '../core/combat.js';
 import { $ } from '../core/dom.js';
-import { cam, sun } from '../core/engine.js';
-import { JL, JR, SENS, curve, dz, keys, si } from '../core/input.js';
+import { cam } from '../core/engine.js';
+import { JL, dz, keys } from '../core/input.js';
 import { ctx } from '../core/ctx.js';
 import { entityOptions, runEntityAction } from '../core/registry.js';
+import { shove } from '../core/physics.js';
 import { pScale } from '../core/resize.js';
+import { sfx } from '../core/sfx.js';
 import { ACTORS, NPCS, state } from '../core/state.js';
 import { layout } from '../core/view.js';
 import { SLIP, slipCam } from '../legacy/cleaner.js';
 import { atkCam } from './hands.js';
 import { HELD, buy } from './held.js';
 import { DLG, closeDlg, placeBubble, talk } from '../ui/dialogue.js';
-import { toast } from '../ui/hud.js';
+import { pop, toast } from '../ui/hud.js';
+import { updControls } from '../ui/controls.js';
+import { GUN } from './weapons.js';
 import { inCar, liftRequest } from '../world/lift.js';
 import { BOUNDS } from '../world/city.js';
 import { H, NF } from '../world/palette.js';
@@ -27,8 +32,16 @@ const P = {
   vy: 0,
   yaw: 0,
   pitch: 0,
-  yr: 0,
-  pr: 0,
+  vx: 0,
+  vz: 0,
+  speed: 0, // horizontal m/s
+  ground: true,
+  step: 0, // eye offset that smooths stairs and kerbs
+  dip: 0, // knees bending after a landing
+  dipV: 0,
+  kick: 0, // recoil pitch
+  lean: 0, // roll while strafing
+  inside: false,
   sit: false,
   bob: 0,
   fov: 70,
@@ -44,22 +57,145 @@ function groundAt(x, z, y) {
     }
   return best;
 }
-function hits(x, z, y) {
-  if (hitsS(x, z, y)) return true;
+/** The person in the way of a step to (x, z), if any. You can always walk away from someone. */
+function personAt(x, z, y) {
   for (const a of ACTORS) {
-    if (a.st == 'down' || a.st == 'up' || Math.abs(a.b - y) > 1) continue;
-    if ((x - a.x) ** 2 + (z - a.z) ** 2 < 0.3) return true;
+    if (a.st == 'down' || a.st == 'up' || a.st == 'rag' || Math.abs(a.b - y) > 1) continue;
+    const d = (x - a.x) ** 2 + (z - a.z) ** 2;
+    if (d < 0.3 && d < (P.x - a.x) ** 2 + (P.z - a.z) ** 2) return a;
+  }
+  return null;
+}
+const RUN = 5.2, // normal pace, m/s
+  SPRINT = 8,
+  GRAV = 17,
+  JUMP = 5.7;
+let bumpT = 0,
+  bumpLine = 0;
+/** Something stopped you while moving along (dx, dz): shove it, or shoulder-barge the person. */
+function bump(who, dx, dz) {
+  if (P.speed < 2.6 || bumpT > 0) return false;
+  if (!who) {
+    if (!shove(lastHitCol(), dx, dz, P.speed)) return false;
+    bumpT = 0.12;
+    P.vx *= 0.7;
+    P.vz *= 0.7;
+    return true;
+  }
+  bumpT = 0.5;
+  if (P.speed > 6.5 && !who.noHit && !(who.rec && who.rec.noHit)) {
+    strikePerson(who, 'bump');
+    P.shake = 0.05;
+  } else {
+    who.tv -= 2.5;
+    who.vx += dx * P.speed * 0.35;
+    who.vz += dz * P.speed * 0.35;
+    if (performance.now() > bumpLine) {
+      bumpLine = performance.now() + 4000;
+      pop(
+        who,
+        ['Arre, dekh ke!', 'Oye, dhakka mat do!', 'Line mein aao bhai!', 'Aaram se!'][
+          (Math.random() * 4) | 0
+        ],
+      );
+    }
   }
   return false;
 }
+function move(mx, my, dt) {
+  const s = Math.sin(P.yaw),
+    c = Math.cos(P.yaw),
+    push = Math.min(1, Math.hypot(mx, my));
+  const top = (keys.ShiftLeft || keys.ShiftRight || JL.sprint) && my < 0.3 && GUN.ads < 0.3 ? SPRINT : RUN;
+  const sp = top * (1 - GUN.ads * 0.45);
+  const wx = (s * my + c * mx) * sp,
+    wz = (c * my - s * mx) * sp;
+  // momentum: quick to get going, a short slide to stop, little control in the air
+  const grip = P.ground ? (push > 0.05 ? 11 : 9) : 1.6,
+    k = 1 - Math.exp(-dt * grip);
+  P.vx += (wx - P.vx) * k;
+  P.vz += (wz - P.vz) * k;
+  if (push < 0.05 && P.ground && Math.hypot(P.vx, P.vz) < 0.08) P.vx = P.vz = 0;
+  bumpT -= dt;
+  const n = Math.max(1, Math.ceil((Math.hypot(P.vx, P.vz) * dt) / 0.14)),
+    h = dt / n,
+    stuck = hitsS(P.x, P.z, P.y); // spawned or landed inside something: let the player walk out
+  for (let i = 0; i < n; i++) {
+    for (const ax of ['x', 'z']) {
+      const v = ax === 'x' ? P.vx : P.vz;
+      if (!v) continue;
+      const nx = P.x + (ax === 'x' ? v * h : 0),
+        nz = P.z + (ax === 'z' ? v * h : 0);
+      const who = personAt(nx, nz, P.y);
+      if (who || (!stuck && hitsS(nx, nz, P.y))) {
+        const l = Math.hypot(P.vx, P.vz) || 1;
+        if (!bump(who, P.vx / l, P.vz / l)) {
+          if (ax === 'x') P.vx = 0;
+          else P.vz = 0;
+        }
+      } else {
+        P.x = nx;
+        P.z = nz;
+      }
+    }
+  }
+  P.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, P.x));
+  P.z = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, P.z));
+  P.speed = Math.hypot(P.vx, P.vz);
+  // floors, kerbs, stairs, tops of things
+  const lift = inCar(),
+    g = Math.max(groundAt(P.x, P.z, P.y), lift ? -1e9 : topUnder(P.x, P.z, P.y));
+  if (P.vy <= 0 && P.y - g < (P.ground ? 0.32 : 0.02)) {
+    const d = g - P.y;
+    if (!lift) P.step = Math.max(-0.5, Math.min(0.5, P.step - d));
+    if (!P.ground) land(-P.vy);
+    P.y = g;
+    P.vy = 0;
+    P.ground = true;
+  } else {
+    P.ground = false;
+    P.vy -= GRAV * dt;
+    if (P.vy > 0 && hitsS(P.x, P.z, P.y + P.vy * dt + 0.12) && !stuck) P.vy = 0; // bumped your head
+    P.y += P.vy * dt;
+    if (P.y < g) {
+      land(-P.vy);
+      P.y = g;
+      P.vy = 0;
+      P.ground = true;
+    }
+  }
+  if (lift) P.y = Math.max(P.y, state.LIFT.y);
+  if (P.y < -5) Object.assign(P, { x: -5, y: 0, z: 17, vx: 0, vy: 0, vz: 0 });
+  P.step *= Math.exp(-dt * 13);
+  P.dipV += (-P.dip * 190 - P.dipV * 20) * dt;
+  P.dip += P.dipV * dt;
+  P.lean += ((P.vx * c - P.vz * s) * 0.0022 - P.lean) * Math.min(1, dt * 8);
+  const was = Math.floor(P.bob / Math.PI);
+  if (P.ground) P.bob += P.speed * dt * (P.speed > 6 ? 1.75 : 2.05);
+  if (P.ground && P.speed > 0.6 && Math.floor(P.bob / Math.PI) !== was) footstep();
+  P.mv = P.ground ? Math.min(1, P.speed / RUN) : 0.2;
+}
+function land(v) {
+  if (v < 1.5) return;
+  P.dipV += Math.min(3.2, v * 0.32);
+  footstep(Math.min(3, v / 3));
+}
+function jump() {
+  if (!P.ground || P.sit || DLG || SLIP) return;
+  P.vy = JUMP;
+  P.ground = false;
+  P.dipV -= 0.5;
+  footstep(0.7);
+}
+/** Shoes on carpet, tiles, tar or grass. */
+function footstep(k = 1) {
+  const hard = P.inside ? P.y < 1 : Math.abs(P.z) < 40 && P.z > 8;
+  const g = (0.05 + Math.min(1, P.speed / SPRINT) * 0.07) * k;
+  sfx.burst(null, { sec: 0.09, freq: hard ? 950 : 420, gain: g, shape: 5 });
+  if (hard) sfx.burst(null, { sec: 0.03, freq: 2600, type: 'highpass', gain: g * 0.35, shape: 3 });
+}
 let OPTS = [],
-  NEARN = null,
-  optSig = '';
-const acts = $('acts');
-acts.addEventListener('click', (e) => {
-  const b = e.target.closest('button');
-  if (b) doAct(b.dataset.a);
-});
+  NEARN = null;
 function doAct(a) {
   if (!a) return;
   if (a == 'sit' || a == 'stand') toggleSit();
@@ -154,6 +290,7 @@ function toggleSit() {
     P.pitch = 0;
   } else if (nearSeat()) {
     P.sit = true;
+    P.vx = P.vz = P.speed = 0;
     P.yaw = 0;
     P.pitch = -0.08;
     state.myScreen.typed = 0;
@@ -163,16 +300,6 @@ function toggleSit() {
   layout();
 }
 function update(dt) {
-  const sens = SENS[si][1],
-    lx = dz(JR.x),
-    ly = dz(JR.y);
-  const ty = -curve(lx) * 1.7 * sens,
-    tp = -curve(ly) * 1.15 * sens,
-    sm = Math.min(1, dt * 7);
-  P.yr += (ty - P.yr) * sm;
-  P.pr += (tp - P.pr) * sm;
-  P.yaw += P.yr * dt;
-  P.pitch += P.pr * dt;
   if (keys.ArrowLeft) P.yaw += 1.4 * dt;
   if (keys.ArrowRight) P.yaw -= 1.4 * dt;
   P.pitch = Math.max(-1.35, Math.min(1.35, P.pitch));
@@ -197,64 +324,39 @@ function update(dt) {
       mx /= m;
       my /= m;
     }
-    const sp = (keys.ShiftLeft ? 6 : 3.8) * dt,
-      s = Math.sin(P.yaw),
-      c = Math.cos(P.yaw),
-      f = -my;
-    const dx = (-s * f + c * mx) * sp,
-      dzz = (-c * f - s * mx) * sp;
-    if (!hits(P.x + dx, P.z, P.y)) P.x += dx;
-    if (!hits(P.x, P.z + dzz, P.y)) P.z += dzz;
-    P.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, P.x));
-    P.z = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, P.z));
-    const g = groundAt(P.x, P.z, P.y);
-    if (P.y - g < 0.25 && P.vy <= 0) {
-      P.y = g;
-      P.vy = 0;
-    } else {
-      P.vy -= 22 * dt;
-      P.y += P.vy * dt;
-      if (P.y < g) {
-        P.y = g;
-        P.vy = 0;
-      }
-    }
-    if (inCar()) P.y = Math.max(P.y, state.LIFT.y);
-    if (P.y < -5) {
-      P.x = -5;
-      P.y = 0;
-      P.z = 17;
-      P.vy = 0;
-    }
-    const moving = Math.min(1, Math.hypot(mx, my));
-    P.bob += dt * 9 * moving;
-    P.mv = moving;
+    move(mx, my, dt);
     const sc = slipCam(),
       ac = atkCam();
     tx = P.x;
-    tyy = P.y + 1.6 + Math.sin(P.bob) * 0.04 * moving + (sc ? sc.dy : 0);
+    const amp = Math.min(1.25, P.speed / RUN) * (1 - GUN.ads * 0.7);
+    tyy =
+      P.y + 1.6 + P.step - P.dip - Math.abs(Math.sin(P.bob)) * 0.055 * amp + 0.02 * amp + (sc ? sc.dy : 0);
     tz = P.z;
+    {
+      const side = Math.cos(P.bob) * 0.022 * amp;
+      tx += Math.cos(P.yaw) * side;
+      tz -= Math.sin(P.yaw) * side;
+    }
     if (ac) {
       tx -= Math.sin(P.yaw) * ac.fwd;
       tz -= Math.cos(P.yaw) * ac.fwd;
     }
-    P.fov += (70 - P.fov) * Math.min(1, dt * 4);
+    const f = 70 + Math.max(0, P.speed - RUN) * 2.2 - GUN.ads * 24;
+    P.fov += (f - P.fov) * Math.min(1, dt * (GUN.ads > 0.05 ? 14 : 5));
   }
   const k = P.sit ? Math.min(1, dt * 5) : 1;
   cam.position.x += (tx - cam.position.x) * k;
   cam.position.y += (tyy - cam.position.y) * k;
   cam.position.z += (tz - cam.position.z) * k;
-  sun.position.set(P.x + 30, P.y + 70, P.z + 25);
-  sun.target.position.set(P.x, P.y, P.z);
-  sun.target.updateMatrixWorld();
   P.shake = Math.max(0, (P.shake || 0) - dt * 0.4);
+  P.kick *= Math.exp(-dt * 9);
   {
     const sc = slipCam(),
       ac = atkCam();
     cam.rotation.set(
-      P.pitch + (sc ? sc.pitch : 0) + (Math.random() - 0.5) * P.shake,
+      P.pitch + P.kick + (sc ? sc.pitch : 0) + (Math.random() - 0.5) * P.shake,
       P.yaw + (ac ? ac.yaw : 0) + (Math.random() - 0.5) * P.shake,
-      (sc ? sc.roll : 0) + (ac ? ac.roll : 0),
+      (sc ? sc.roll : 0) + (ac ? ac.roll : 0) - P.lean,
     );
   }
   if (Math.abs(cam.fov - P.fov) > 0.05) {
@@ -274,28 +376,11 @@ function update(dt) {
         : 'FLOOR ' + (fi ? fi : 'G');
   if ($('fl').textContent !== txt) $('fl').textContent = txt;
   OPTS = options();
-  const sig = OPTS.map((o) => o[1]).join('|');
-  if (sig !== optSig) {
-    optSig = sig;
-    acts.innerHTML = OPTS.map(
-      ([a, l]) =>
-        `<button class="btn${a == 'chai' || a == 'cig' || a == 'tab' ? ' alt' : ''}" data-a="${a}">${l}</button>`,
-    ).join('');
-  }
-  $('thL').style.display = HELD.chai && !DLG ? 'block' : 'none';
-  $('thR').style.display = HELD.cig && !DLG ? 'block' : 'none';
-  acts.classList.toggle('top', P.sit);
-  for (const id of ['bP', 'bS']) $(id).style.display = P.sit || DLG ? 'none' : 'block';
-  $('useL').style.display = HELD.chai && !DLG ? 'block' : 'none';
-  $('useL').classList.toggle('on', state.useL);
-  $('useR').style.display = HELD.cig && !DLG ? 'block' : 'none';
-  $('useR').classList.toggle('on', state.useR);
+  updControls(OPTS);
   placeBubble();
   if (DLG && Math.hypot(P.x - DLG.n.x, P.z - DLG.n.z) > 3.2) closeDlg();
-  $('jl').style.opacity = P.sit || DLG ? 0.3 : 1;
-  $('cross').style.display = P.sit ? 'none' : 'block';
 }
 
 // ---------- loop ----------
 
-export { OPTS, P, doAct, nextTab, update };
+export { OPTS, P, doAct, jump, nextTab, update };

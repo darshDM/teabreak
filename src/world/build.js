@@ -1,9 +1,13 @@
 // Builds the whole world once at boot, then flushes boxes into instanced meshes.
 import * as THREE from 'three';
-import { B, SCRN } from '../core/builders.js';
+import { B } from '../core/batch.js';
+import { SCRN } from '../core/builders.js';
 import { scene } from '../core/engine.js';
+import { instances } from '../core/clump.js';
 import { TC } from '../core/math.js';
+import { BLOB, CYL, ROUND, SOFT, UB } from '../core/mesh.js';
 import { IM, state } from '../core/state.js';
+import { SurfaceMaterial, surfaceFor } from '../core/surface.js';
 import { atlasTex, drawAtlas } from './screens.js';
 import { buildYourDesk } from './your-desk.js';
 import { buildCampus } from './zones/campus.js';
@@ -92,64 +96,70 @@ class ChunkedInstances {
     return M;
   }
 }
+const SHAPES = { box: UB, round: ROUND, soft: SOFT, blob: BLOB, cyl: CYL };
+/** Which instanced mesh a box goes to: 32 m chunks outdoors, one per floor inside the tower. */
+function chunkKey(e, k) {
+  const glow = k === 'b' && !(e[4] < 0.02 && e[1] < 0.08); // paint on the road is lit, not glowing
+  const mat = k === 'b' && !glow ? 'l' : k;
+  let at;
+  if (e.far) at = 'far';
+  else if (Math.max(e[3], e[5]) > CHUNK) at = e[4] < 0.15 ? 'flat' : 'big';
+  else if (Math.abs(e[0]) < 15.6 && Math.abs(e[2]) < 10.6 && e[1] < 16)
+    at = 'f' + Math.floor((e[1] + 0.3) / 4);
+  else at = Math.floor(e[0] / CHUNK) + ',' + Math.floor(e[2] / CHUNK);
+  return mat + '|' + (e.shape || 'box') + '|' + at;
+}
 function flushInstances() {
-  const geo = new THREE.BoxGeometry(1, 1, 1),
-    mats = {
-      l: new THREE.MeshLambertMaterial({ color: 0xffffff }),
-      b: new THREE.MeshBasicMaterial({ color: 0xffffff }),
-      g: new THREE.MeshLambertMaterial({
-        color: 0xffffff,
-        transparent: true,
-        opacity: 0.3,
-        depthWrite: false,
-      }),
-    };
+  const mats = {
+    l: new SurfaceMaterial({ color: 0xffffff, box: true }),
+    ls: new SurfaceMaterial({ color: 0xffffff }), // smooth shapes: no box edges
+    b: new THREE.MeshBasicMaterial({ color: 0xffffff }),
+    g: new SurfaceMaterial({ color: 0xffffff, glass: true, box: true, opacity: 0.3 }),
+  };
   const M = new THREE.Matrix4(),
     Q = new THREE.Quaternion(),
+    E = new THREE.Euler(),
     Pv = new THREE.Vector3(),
     Sv = new THREE.Vector3(),
     bb = new THREE.Box3(),
-    v0 = new THREE.Vector3(),
-    v1 = new THREE.Vector3();
+    v0 = new THREE.Vector3();
   for (const k in B) {
     const a = B[k];
     if (!a.length) continue;
     const proxy = new ChunkedInstances();
     const buckets = new Map();
     a.forEach((e, i) => {
-      const key =
-        Math.max(e[3], e[5]) > CHUNK ? 'big' : Math.floor(e[0] / CHUNK) + ',' + Math.floor(e[2] / CHUNK);
+      const key = chunkKey(e, k);
       let list = buckets.get(key);
       if (!list) buckets.set(key, (list = []));
       list.push(i);
     });
-    for (const list of buckets.values()) {
-      // own geometry object (sharing the buffers) so each chunk can carry its own bounding sphere
-      const g = new THREE.BufferGeometry();
-      for (const n of ['position', 'normal', 'uv']) g.setAttribute(n, geo.attributes[n]);
-      g.setIndex(geo.index);
-      const im = new THREE.InstancedMesh(g, mats[k], list.length);
+    for (const [key, list] of buckets) {
+      const [mat, shape] = key.split('|');
+      const im = instances(SHAPES[shape], mats[mat === 'l' && shape !== 'box' ? 'ls' : mat], list.length);
+      const { aKind, aLife } = im.geometry.attributes;
       bb.makeEmpty();
       list.forEach((i, j) => {
         const e = a[i];
         Pv.set(e[0], e[1], e[2]);
         Sv.set(e[3] || 0.001, e[4] || 0.001, e[5] || 0.001);
+        // rotated shapes give their size before the rotation (drums: diameter, length, diameter)
+        Q.setFromEuler(e.rot ? E.set(e.rot[0], e.rot[1], e.rot[2], 'YXZ') : E.set(0, 0, 0));
         M.compose(Pv, Q, Sv);
         im.setMatrixAt(j, M);
         TC.setHex(e[6]);
         im.setColorAt(j, TC);
-        bb.expandByPoint(v0.set(e[0] - e[3] / 2, e[1] - e[4] / 2, e[2] - e[5] / 2));
-        bb.expandByPoint(v1.set(e[0] + e[3] / 2, e[1] + e[4] / 2, e[2] + e[5] / 2));
+        aKind.setX(j, e.kind ?? surfaceFor(e[6], e[3], e[4], e[5]));
+        if (e.life) aLife.setXYZW(j, ...e.life);
+        const r = e.rot ? Sv.length() / 2 : 0;
+        bb.expandByPoint(v0.set(e[0] - (r || e[3] / 2), e[1] - (r || e[4] / 2), e[2] - (r || e[5] / 2)));
+        bb.expandByPoint(v0.set(e[0] + (r || e[3] / 2), e[1] + (r || e[4] / 2), e[2] + (r || e[5] / 2)));
         proxy.where[i] = [im, j];
       });
-      g.boundingBox = bb.clone();
-      g.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
-      im.frustumCulled = true;
-      if (k == 'g') im.renderOrder = 2;
-      if (k == 'l') {
-        im.castShadow = true;
-        im.receiveShadow = true;
-      }
+      im.geometry.boundingBox = bb.clone();
+      im.geometry.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
+      if (mat === 'g') im.renderOrder = 2;
+      im.castShadow = mat === 'l' && !key.endsWith('flat') && !key.endsWith('far');
       scene.add(im);
       proxy.meshes.push(im);
     }

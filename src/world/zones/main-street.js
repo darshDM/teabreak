@@ -1,25 +1,36 @@
 // Main street zone: the road, footpaths, side apartments and society walls, carts, the chai tapri.
-import * as THREE from 'three';
-import { bc, box, col, sf } from '../../core/builders.js';
-import { scene } from '../../core/engine.js';
+import { LAMP_POSTS, bc, box, drum, shaped } from '../../core/batch.js';
+import { col, sf } from '../../core/builders.js';
 import { R, pick } from '../../core/math.js';
 import { SMOKERS, STEAMS, state } from '../../core/state.js';
-import { lam, place, sign, tex } from '../../core/textures.js';
+import { SURF } from '../../core/surface.js';
+import { place, sign } from '../../core/textures.js';
 import { TALK } from '../../data/dialogue.js';
 import { CHAI, DARK, GLASS, STEEL, WOOD } from '../palette.js';
 import { handAt, npc, standing, tag } from '../people.js';
 import { JX0, JX1 } from '../city.js';
 import { PROPS, apt, auto, car, dog, palm, scooter, tree } from '../props.js';
 
+/** Hazy towers around the neighbourhood (one draw call, no colliders: far outside the bounds). */
+function skyline() {
+  const C = [0xc9beb0, 0xb9b4ae, 0xa9b4bd, 0xcdb8a2, 0x9fa8b0, 0xd6cdbf];
+  for (let i = 0; i < 64; i++) {
+    const r = (k) => {
+      const v = Math.sin(i * 91.7 + k * 47.3) * 43758.5;
+      return v - Math.floor(v);
+    };
+    const a = (i / 64) * Math.PI * 2 + r(1) * 0.08,
+      d = 135 + r(2) * 150,
+      h = Math.round(5 + r(3) * r(4) * 22 + (d > 220 ? 6 : 0)) * 3,
+      e = bc(Math.cos(a) * d, h / 2, Math.sin(a) * d, 13 + r(5) * 14, h, 13 + r(6) * 14, C[i % 6]);
+    e.kind = SURF.TOWER;
+    e.far = 1;
+  }
+}
 function buildStreet() {
   // ----- outside: one office on a residential street -----
-  const gt = tex('#6dbb4f', 0.14, 4);
-  gt.repeat.set(100, 100);
-  const gm = new THREE.Mesh(new THREE.PlaneGeometry(200, 200), lam(gt));
-  gm.rotation.x = -Math.PI / 2;
-  gm.position.y = -0.01;
-  gm.receiveShadow = true;
-  scene.add(gm);
+  box(-420, -0.12, -420, 420, -0.01, 420, 0x5f8a45).kind = SURF.GRASS;
+  skyline();
   sf(-1e3, 1e3, -1e3, 1e3, 0);
   box(-100, 0, 24, 100, 0.02, 32, 0x4a4d52);
   for (let x = -98; x < 100; x += 5) if (x < 50 || x > 70) bc(x, 0.03, 28, 2.2, 0.01, 0.18, 0xf4f1e8);
@@ -44,7 +55,8 @@ function buildStreet() {
   sf(-100, JX0 - 2, 27.75, 28.25, 0.26);
   sf(JX1 + 2, 100, 27.75, 28.25, 0.26);
   for (const x of [-35, -20, -5, 10, 25, 40]) {
-    bc(x, 3.5, 23.45, 0.22, 7, 0.22, 0x8a8a8a);
+    drum(x, 3.5, 23.45, 0.11, 7, 'y', 0x8a8a8a, { kind: SURF.CONCRETE });
+    LAMP_POSTS.push({ x, y: 6, z: 22.3 });
     bc(x, 6.8, 23.45, 0.1, 0.1, 1.4, 0x6b6b6b);
     bc(x, 6.1, 22.85, 0.08, 0.08, 1.2, 0x6b6b6b);
     bc(x, 6.0, 22.3, 0.35, 0.08, 0.25, 0xfff7d6, 'b');
@@ -131,7 +143,7 @@ function buildStreet() {
   standing(4, 0, 21.5, 0, -1, {
     noBadge: 1,
     sh: 0xf5f5f5,
-  });
+  }).noHit = 1; // street vendors are never hittable (AGENTS.md)
   PROPS.cart(
     13,
     20.6,
@@ -153,7 +165,7 @@ function buildStreet() {
   );
   standing(13, 0, 21.5, 0, -1, {
     noBadge: 1,
-  });
+  }).noHit = 1;
   PROPS.bin(-3, 20.1);
   PROPS.bin(-2.4, 20.1, 0x1d4ed8);
   PROPS.bin(8, 35.9);

@@ -7,6 +7,7 @@ import { UB } from './mesh.js';
 import { emit } from './particles.js';
 import { PW, pmat, statics } from './physics.js';
 import { WET } from '../legacy/cleaner.js';
+import { SurfaceMaterial } from './surface.js';
 
 const MAX = 110; // live debris bodies at once (oldest are recycled)
 const LIVE = [];
@@ -17,7 +18,7 @@ const shardMat = new THREE.MeshBasicMaterial({
   side: THREE.DoubleSide,
 });
 const MC = {};
-const solid = (c) => MC[c] || (MC[c] = new THREE.MeshLambertMaterial({ color: c }));
+const solid = (c) => MC[c] || (MC[c] = new SurfaceMaterial({ color: c, box: true }));
 const _p = new THREE.Vector3(),
   _q = new THREE.Quaternion(),
   _s = new THREE.Vector3();

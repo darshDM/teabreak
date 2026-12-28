@@ -3,9 +3,10 @@ import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { ZM } from './actors.js';
 import { impactEntity } from './damage.js';
-import { B, PROPLIST, PST, cols, forColsNear } from './builders.js';
+import { B } from './batch.js';
+import { PROPLIST, PST, cols, forColsNear } from './builders.js';
 import { scene } from './engine.js';
-import { gb } from './mesh.js';
+import { BLOB, CYL, ROUND, SOFT, gb, matc } from './mesh.js';
 import { endRag } from './ragdoll.js';
 import { IM, state } from './state.js';
 import { glassM } from '../player/hands.js';
@@ -52,7 +53,7 @@ function pmat(kind) {
 function physInit() {
   PW = new CANNON.World();
   PW.gravity.set(0, -9.81, 0);
-  PW.broadphase = new CANNON.NaiveBroadphase();
+  PW.broadphase = new CANNON.SAPBroadphase(PW);
   PW.allowSleep = true;
   PW.solver.iterations = 10;
   PW.defaultContactMaterial.friction = 0.5;
@@ -65,6 +66,27 @@ function physInit() {
   g.addShape(new CANNON.Plane());
   g.quaternion.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), -Math.PI / 2);
   PW.addBody(g);
+  // you: a kinematic body that shoves loose props, debris and ragdolls out of the way
+  ME = new CANNON.Body({ mass: 0, type: CANNON.Body.KINEMATIC, material: pmat('body') });
+  for (const y of [0.32, 0.8, 1.35]) ME.addShape(new CANNON.Sphere(0.29), new CANNON.Vec3(0, y, 0));
+  ME.collisionFilterGroup = YOU;
+  PW.addBody(ME);
+}
+const YOU = 8; // collision group of the player's body (things you throw ignore it)
+let ME = null;
+let BYCI = null;
+/** Run into a loose static prop (its collider index): it comes alive and slides away. */
+function shove(ci, dx, dz, speed) {
+  if (!PW) return false;
+  if (!BYCI) BYCI = new Map(PROPLIST.filter((r) => r.ci >= 0).map((r) => [r.ci, r]));
+  const r = BYCI.get(ci);
+  if (!r || r.dead || r.sitter) return false;
+  const d = makeDyn(r);
+  if (!d) return false;
+  d.body.wakeUp();
+  d.body.velocity.set(dx * speed * 0.9, 0.5, dz * speed * 0.9);
+  d.body.angularVelocity.set(dz * speed * 0.35, (Math.random() - 0.5) * 2, -dx * speed * 0.35);
+  return true;
 }
 function sbox(c) {
   const b = new CANNON.Body({
@@ -176,6 +198,12 @@ function meshFromProp(r) {
       if (k == 'g') {
         m.material = glassM;
       }
+      if (e.shape) {
+        m.geometry = { round: ROUND, soft: SOFT, blob: BLOB, cyl: CYL }[e.shape];
+        m.material = matc(e[6], false, e.kind, true);
+        if (e.rot) m.rotation.set(e.rot[0], e.rot[1], e.rot[2], 'YXZ');
+      }
+      e.gone = true; // bullets no longer see the static copy
       IM[k] && IM[k].setMatrixAt(i, ZM);
     }
   for (const k of ['l', 'b', 'g']) if (IM[k]) IM[k].instanceMatrix.needsUpdate = true;
@@ -221,6 +249,8 @@ function meshFromProp(r) {
 const STRIKE = {
   punch: [1.6, 8.5],
   slap: [0.9, 7],
+  shot: [0.5, 24],
+  shove: [6, 3],
 };
 function strikeImpulse(kind, m) {
   const [mf, vf] = STRIKE[kind] || STRIKE.punch;
@@ -322,6 +352,11 @@ function wakeNear(q, rad) {
 let physT = 0;
 function stepPhys(dt) {
   if (!PW) return;
+  if (ME) {
+    ME.position.set(P.x, P.y, P.z);
+    ME.velocity.set(P.vx, 0, P.vz);
+    ME.collisionResponse = !P.sit;
+  }
   PW.step(1 / 60, dt, 4);
   for (const d of DYN.slice()) {
     const b = d.body;
@@ -365,4 +400,17 @@ function stepPhys(dt) {
 
 // ---------- throwing: glass shatters + chai splash, cigarette keeps smouldering ----------
 
-export { PW, RAGS, disableCollider, impactSound, launchProp, physInit, pmat, statics, stepPhys };
+export {
+  DYN,
+  PW,
+  RAGS,
+  YOU,
+  disableCollider,
+  impactSound,
+  launchProp,
+  physInit,
+  pmat,
+  shove,
+  statics,
+  stepPhys,
+};

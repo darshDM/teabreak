@@ -2,7 +2,7 @@
 // so entity authors never import engine internals directly. Add to it in a `core` ticket only.
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { actorFrom, makeBody, makeStars } from './actors.js';
+import { actorFrom, gait, makeBody, makeStars } from './actors.js';
 import { anchor, anchors } from './anchors.js';
 import { playClip, thud } from './audio.js';
 import { col, cols } from './builders.js';
@@ -11,7 +11,7 @@ import { breakEntity, hurt } from './damage.js';
 import { debris } from './debris.js';
 import { cam, scene } from './engine.js';
 import { R, lerp, pick } from './math.js';
-import { UB, gb, matc } from './mesh.js';
+import { UB, gb, gc, gr, matc } from './mesh.js';
 import { emit } from './particles.js';
 import { PW, disableCollider } from './physics.js';
 import { say2 } from './reactions.js';
@@ -23,6 +23,7 @@ import { canvasPlane, sign } from './textures.js';
 import { P } from '../player/player.js';
 import { pop, toast } from '../ui/hud.js';
 import { BOSSA, setBoss } from '../world/boss.js';
+import { SurfaceMaterial } from './surface.js';
 
 const glassMats = {};
 
@@ -57,7 +58,11 @@ export const ctx = {
   mesh: {
     /** Add a box to parent (usually self.group) in local metres: centre x,y,z, size w,h,d. bright = unlit. */
     box: (parent, x, y, z, w, h, d, color, bright) => gb(parent, x, y, z, w, h, d, color, bright),
-    /** cached Lambert (or unlit when bright) material for a colour */
+    /** rounded box (soft corners), same arguments as box */
+    round: (parent, x, y, z, w, h, d, color, kind) => gr(parent, x, y, z, w, h, d, color, kind),
+    /** cylinder: centre, radius, length, axis 'x' | 'y' | 'z' */
+    cyl: (parent, x, y, z, r, len, axis, color, kind) => gc(parent, x, y, z, r, len, axis, color, kind),
+    /** cached textured material for a colour (unlit when bright); the colour picks the texture */
     mat: (color, bright) => matc(color, bright),
     get unitBox() {
       return UB;
@@ -65,11 +70,11 @@ export const ctx = {
     /** see-through glass material (cached by opacity) */
     glass: (opacity = 0.3, color = 0x9fd0ef) =>
       glassMats[opacity + ':' + color] ||
-      (glassMats[opacity + ':' + color] = new THREE.MeshLambertMaterial({
+      (glassMats[opacity + ':' + color] = new SurfaceMaterial({
         color,
-        transparent: true,
+        glass: true,
+        box: true,
         opacity,
-        depthWrite: false,
         side: THREE.DoubleSide,
       })),
     /** a flat text sign (plane mesh, already in the scene: re-parent it with group.add) */
@@ -178,5 +183,7 @@ export const ctx = {
       return BOSSA;
     },
     setBoss: (a) => setBoss(a),
+    /** walk / run pose: ph = stride phase (2π per two steps), k = 0 stand, 1 walk, 1.6 run */
+    gait: (actor, ph, k) => gait(actor, ph, k),
   },
 };

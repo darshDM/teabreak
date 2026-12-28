@@ -92,7 +92,11 @@ export default defineEntity({
       win(0.8, -0.42, 0.74, 0.44, Math.PI / 2),
     ];
     // wheels, lights, grille, plate
-    for (const sx of [-0.8, 0.8]) for (const z of [1.3, -1.3]) B(G, sx, 0.31, z, 0.26, 0.62, 0.62, 0x1b1b1b);
+    for (const sx of [-0.8, 0.8])
+      for (const z of [1.3, -1.3]) {
+        ctx.mesh.cyl(G, sx, 0.33, z, 0.33, 0.24, 'x', 0x1b1b1b);
+        ctx.mesh.cyl(G, sx, 0.33, z, 0.2, 0.255, 'x', 0x9aa0a6);
+      }
     const lamps = [-0.62, 0.62].map((x) => B(G, x, 0.74, 2.105, 0.42, 0.14, 0.02, 0xfff6c8, true));
     for (const x of [-0.66, 0.66]) B(G, x, 0.76, -2.105, 0.36, 0.14, 0.02, 0xd32f2f, true);
     B(G, 0, 0.66, 2.105, 0.62, 0.14, 0.02, 0x2b2b2b); // grille

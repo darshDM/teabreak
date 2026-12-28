@@ -1,5 +1,6 @@
 // Seeded RNG (layout is deterministic), pick/vary helpers, lerp.
 import * as THREE from 'three';
+import { inheritSurface } from './surface.js';
 
 let seed = 7;
 const R = () => {
@@ -14,7 +15,9 @@ const TC = new THREE.Color();
 const vary = (h, a = 0.06) => {
   TC.setHex(h);
   TC.offsetHSL(0, 0, (R() - 0.5) * a);
-  return TC.getHex();
+  const out = TC.getHex();
+  inheritSurface(h, out);
+  return out;
 };
 
 // ---------- layout / rotation ----------

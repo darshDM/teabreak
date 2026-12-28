@@ -63,6 +63,7 @@ const pMat = new THREE.ShaderMaterial({
 const pts = new THREE.Points(pgeo, pMat);
 pts.frustumCulled = false;
 pts.renderOrder = 3;
+pts.userData.noReflect = true;
 scene.add(pts);
 let pI = 0;
 function emit(x, y, z, vx, vy, vz, s, g, life, a, shade, col, grav, fy) {

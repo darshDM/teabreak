@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <!-- Entity sandbox: one entity on an empty floor. Keep the HUD markup below in sync with index.html. -->
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
 <title>Entity sandbox · Office Block</title>
 <style>
 #sbx{position:fixed;left:50%;top:44px;transform:translateX(-50%);z-index:20;display:flex;gap:6px;align-items:center;flex-wrap:wrap;justify-content:center;font:600 12px system-ui,sans-serif;color:#fff}
@@ -18,18 +18,20 @@
 </div></div>
 <a id="xlink" href="https://x.com/heyydarsh" target="_blank" rel="noopener">𝕏 @heyydarsh</a>
 <div id="floor" class="chip"><small>You are</small><span id="fl">OUTSIDE</span></div>
-<div id="cross"></div>
-<div class="joy" id="jl"><div class="knob"></div><span>Move</span></div>
-<div class="joy" id="jr"><div class="knob"></div><span>Look</span></div>
+<div id="cross"><i></i><i></i><i></i><i></i></div>
+<div id="jz"></div>
+<div class="joy" id="jl"><div class="knob"></div></div>
 <div id="wallet" class="chip">Wallet ₹200</div>
 <div id="stress" class="chip" aria-label="Stress meter and damage bill"><div class="row"><span>Stress</span><b id="stv">100%</b></div><div class="bar"><i id="stb"></i></div><div class="row"><span>Nuksaan</span><b id="bill">₹0</b></div></div>
 <div id="toast"></div>
-<button id="useL" class="use">Sip<small>hold</small></button>
-<button id="useR" class="use">Puff<small>hold</small></button>
-<button id="thL" class="thr">Throw</button><button id="thR" class="thr">Throw</button>
+<div id="top"><button id="wep" type="button" class="hud" aria-haspopup="menu" aria-expanded="false" aria-label="Choose weapon"></button><button id="gear" type="button" class="hud" aria-label="Settings"></button></div>
+<button id="useL" type="button" class="rb hide" aria-label="Hold to sip chai"></button>
+<button id="useR" type="button" class="rb hide" aria-label="Hold to puff"></button>
 <div id="bub"><button id="bx" aria-label="End conversation">✕</button><b id="bn"></b><div id="bt"></div><div id="bc"></div></div>
 <div id="pop"></div>
-<button id="bP" class="atk">Punch</button><button id="bS" class="atk">Slap</button>
+<button id="bP" type="button" class="rb main"></button><button id="bS" type="button" class="rb"></button>
+<button id="jump" type="button" class="rb" aria-label="Jump"></button><button id="reload" type="button" class="rb hide" aria-label="Reload"></button>
+<div id="hints"><kbd>WASD</kbd> move <kbd>Shift</kbd> run <kbd>Space</kbd> jump <kbd>Tab</kbd> weapon <kbd>E</kbd> action <kbd>M</kbd> menu</div>
 <div id="me"></div>
 <div id="acts"></div>
 </div>
