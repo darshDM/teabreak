@@ -124,21 +124,66 @@ export interface Ctx {
   readonly scene: THREE_NS.Scene;
   readonly cam: THREE_NS.PerspectiveCamera;
   readonly world: CANNON_NS.World | null;
-  readonly player: { x: number; y: number; z: number; yaw: number; pitch: number; sit: any; [k: string]: any };
+  readonly player: {
+    x: number;
+    y: number;
+    z: number;
+    yaw: number;
+    pitch: number;
+    sit: any;
+    [k: string]: any;
+  };
   rng: { R(): number; pick<T>(a: T[]): T; lerp(a: number, b: number, t: number): number };
   now(): number;
   anchor(name: string): Anchor;
   anchors(prefix?: string): Anchor[];
   mesh: {
     /** rounded box */
-    round(parent: THREE_NS.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, color: number, kind?: number): THREE_NS.Mesh;
-    cyl(parent: THREE_NS.Object3D, x: number, y: number, z: number, r: number, len: number, axis: 'x' | 'y' | 'z', color: number, kind?: number): THREE_NS.Mesh;
-    box(parent: THREE_NS.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, color: number, bright?: boolean): THREE_NS.Mesh;
+    round(
+      parent: THREE_NS.Object3D,
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      d: number,
+      color: number,
+      kind?: number,
+    ): THREE_NS.Mesh;
+    cyl(
+      parent: THREE_NS.Object3D,
+      x: number,
+      y: number,
+      z: number,
+      r: number,
+      len: number,
+      axis: 'x' | 'y' | 'z',
+      color: number,
+      kind?: number,
+    ): THREE_NS.Mesh;
+    box(
+      parent: THREE_NS.Object3D,
+      x: number,
+      y: number,
+      z: number,
+      w: number,
+      h: number,
+      d: number,
+      color: number,
+      bright?: boolean,
+    ): THREE_NS.Mesh;
     mat(color: number, bright?: boolean): THREE_NS.Material;
     readonly unitBox: THREE_NS.BoxGeometry;
     glass(opacity?: number, color?: number): THREE_NS.Material;
     sign(text: string, w: number, h: number, bg: string | null, fg: string): THREE_NS.Mesh;
-    canvas(cw: number, ch: number, w: number, h: number, draw: (g: CanvasRenderingContext2D, W: number, H: number) => void, opts?: { tr?: boolean; ds?: boolean }): THREE_NS.Mesh;
+    canvas(
+      cw: number,
+      ch: number,
+      w: number,
+      h: number,
+      draw: (g: CanvasRenderingContext2D, W: number, H: number) => void,
+      opts?: { tr?: boolean; ds?: boolean },
+    ): THREE_NS.Mesh;
   };
   collider(self: Entity, x0: number, x1: number, y0: number, y1: number, z0: number, z1: number): number;
   removeColliders(self: Entity): void;
@@ -151,12 +196,39 @@ export interface Ctx {
   hurt(self: Entity, hit: Partial<Hit>): boolean;
   breakEntity(self: Entity, hit?: Partial<Hit>): void;
   readonly debris: {
-    shatter(c: XYZ, w: number, h: number, yaw: number, o?: { count?: number; dir?: Vec3Arr; power?: number; color?: number }): void;
-    explode(group: THREE_NS.Object3D, o?: { dir?: Vec3Arr; power?: number; cap?: number; kind?: string; keep?: (m: THREE_NS.Mesh) => boolean }): void;
-    chunks(x: number, y: number, z: number, n?: number, color?: number | number[], o?: { power?: number; dir?: Vec3Arr; size?: number; kind?: string }): void;
+    shatter(
+      c: XYZ,
+      w: number,
+      h: number,
+      yaw: number,
+      o?: { count?: number; dir?: Vec3Arr; power?: number; color?: number },
+    ): void;
+    explode(
+      group: THREE_NS.Object3D,
+      o?: {
+        dir?: Vec3Arr;
+        power?: number;
+        cap?: number;
+        kind?: string;
+        keep?: (m: THREE_NS.Mesh) => boolean;
+      },
+    ): void;
+    chunks(
+      x: number,
+      y: number,
+      z: number,
+      n?: number,
+      color?: number | number[],
+      o?: { power?: number; dir?: Vec3Arr; size?: number; kind?: string },
+    ): void;
     sparks(x: number, y: number, z: number, n?: number): void;
     smoke(x: number, y: number, z: number, n?: number): void;
-    spill(x: number, floorY: number, z: number, o?: { color?: number; radius?: number; height?: number; opacity?: number; slippery?: boolean }): void;
+    spill(
+      x: number,
+      floorY: number,
+      z: number,
+      o?: { color?: number; radius?: number; height?: number; opacity?: number; slippery?: boolean },
+    ): void;
     paper(x: number, y: number, z: number, vel?: Vec3Arr): void;
     count(): number;
   };
@@ -174,11 +246,28 @@ export interface Ctx {
     alarm(pos: Vec3Arr | XYZ): () => void;
   };
   emit(...args: any[]): void;
-  audio: { clip(url: string, pos?: Vec3Arr, opts?: any): void; thud(kind: string): void; readonly ready: boolean };
+  audio: {
+    clip(url: string, pos?: Vec3Arr, opts?: any): void;
+    thud(kind: string): void;
+    readonly ready: boolean;
+  };
   hud: { toast(text: string): void; pop(who: any, text: string): void };
-  score: { relieve(stress: number, rupees: number, what?: string): void; readonly stress: number; readonly bill: number };
+  score: {
+    relieve(stress: number, rupees: number, what?: string): void;
+    readonly stress: number;
+    readonly bill: number;
+  };
   people: {
-    actor(self: Entity, o: { colors: Record<string, number>; look?: Record<string, any>; extra?: (body: THREE_NS.Object3D, head: THREE_NS.Object3D) => void; hp?: number; at?: Partial<Anchor> }): any;
+    actor(
+      self: Entity,
+      o: {
+        colors: Record<string, number>;
+        look?: Record<string, any>;
+        extra?: (body: THREE_NS.Object3D, head: THREE_NS.Object3D) => void;
+        hp?: number;
+        at?: Partial<Anchor>;
+      },
+    ): any;
     say(actor: any, group: string, id?: string): string;
     /** walk / run pose: ph = stride phase, k = 0 stand, 1 walk, 1.6 run */
     gait(actor: any, ph: number, k: number): void;

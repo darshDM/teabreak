@@ -26,3 +26,6 @@ Hit 50+ fps on a mid-range phone in landscape.
 - [ ] Ticket `status: done`.
 
 ## Notes
+
+- T38 added culling, shared batches (`core/autobatch.js`), low-poly distance shapes and adaptive resolution.
+  Left: put canvas signs in an atlas, one draw call per person, and measure fps on a real phone.

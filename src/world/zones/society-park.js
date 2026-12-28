@@ -3,6 +3,7 @@
 // towers stand behind it. Static massing only; joggers, swings, the secretary aunty... are entities.
 import { defineAnchors } from '../../core/anchors.js';
 import { bc, box, col } from '../../core/builders.js';
+import { SURF } from '../../core/surface.js';
 import { place, sign } from '../../core/textures.js';
 import { PROPS, apt, tree } from '../props.js';
 import { STEEL } from '../palette.js';
@@ -59,10 +60,13 @@ function track() {
   const { x0, x1, z0, z1, w } = TR,
     C = 0xc8865a,
     y = 0.04;
-  box(x0, 0, z0, x1, y, z0 + w, C);
-  box(x0, 0, z1 - w, x1, y, z1, C);
-  box(x0, 0, z0 + w, x0 + w, y, z1 - w, C);
-  box(x1 - w, 0, z0 + w, x1, y, z1 - w, C);
+  for (const e of [
+    box(x0, 0, z0, x1, y, z0 + w, C),
+    box(x0, 0, z1 - w, x1, y, z1, C),
+    box(x0, 0, z0 + w, x0 + w, y, z1 - w, C),
+    box(x1 - w, 0, z0 + w, x1, y, z1 - w, C),
+  ])
+    e.kind = SURF.SOIL;
   for (const [x, z] of [
     [x0 + 0.8, z1 - 3],
     [x1 - 0.8, z0 + 3],

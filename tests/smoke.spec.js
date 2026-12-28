@@ -34,7 +34,7 @@ test('boots, clocks in and runs without errors', async ({ page }, info) => {
 
 test('punching the boss knocks him over and lowers stress', async ({ page }) => {
   const errors = watchErrors(page);
-  await boot(page, '/');
+  await boot(page, '/?q=low');
   await teleport(page, -11, 8, 6.9, 0, -0.2);
   await page.waitForTimeout(1200);
   const res = await page.evaluate(async () => {
@@ -42,7 +42,13 @@ test('punching the boss knocks him over and lowers stress', async ({ page }) => 
     for (let i = 0; i < 16 && d.BOSSA.st !== 'rag' && d.BOSSA.st !== 'down'; i++) {
       d.P.yaw = Math.atan2(-(d.BOSSA.x - d.P.x), -(d.BOSSA.z - d.P.z));
       d.attack('punch');
-      await new Promise((r) => setTimeout(r, 1300));
+      // a swing lasts 0.42 s of game time, which can be seconds on a software renderer
+      do await new Promise((r) => setTimeout(r, 100));
+      while (d.state.atkCool > 0);
+      const dx = d.BOSSA.x - d.P.x,
+        dz = d.BOSSA.z - d.P.z,
+        far = Math.hypot(dx, dz);
+      if (far > 1.5) Object.assign(d.P, { x: d.P.x + dx * (1 - 1.2 / far), z: d.P.z + dz * (1 - 1.2 / far) }); // step after him
     }
     return { st: d.BOSSA.st, stress: d.score.stress };
   });

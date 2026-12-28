@@ -11,18 +11,16 @@ test('touch: walk with the stick, look by dragging, fire with the button', async
   const thumb = (sel, type, x, y, id) =>
     page.evaluate(
       ([sel, type, x, y, id]) =>
-        document
-          .querySelector(sel)
-          .dispatchEvent(
-            new PointerEvent(type, {
-              bubbles: true,
-              cancelable: true,
-              pointerId: id,
-              pointerType: 'touch',
-              clientX: x,
-              clientY: y,
-            }),
-          ),
+        document.querySelector(sel).dispatchEvent(
+          new PointerEvent(type, {
+            bubbles: true,
+            cancelable: true,
+            pointerId: id,
+            pointerType: 'touch',
+            clientX: x,
+            clientY: y,
+          }),
+        ),
       [sel, type, x, y, id],
     );
   await thumb('#jz', 'pointerdown', 200, 250, 5);

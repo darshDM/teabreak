@@ -25,6 +25,32 @@ test('running, sprinting and jumping', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
+test('running into an empty chair sends it rolling', async ({ page }) => {
+  const errors = watchErrors(page);
+  await boot(page, FAST);
+  const n = await page.evaluate(() => {
+    // an empty chair with a clear run-up of 1.6 m
+    const d = window.__dbg;
+    window.__chair = d.PROPLIST.find((r) => {
+      if (r.kind !== 'chair' || r.sitter || r.ci < 0) return false;
+      for (const yaw of [0, 1.571, 3.142, 4.712]) {
+        const at = (k) => [r.x + Math.sin(yaw) * k, r.z + Math.cos(yaw) * k, r.b];
+        if ([0.75, 1, 1.3, 1.6].some((k) => d.ctx.blocked(...at(k)))) continue;
+        const [x, z, y] = at(1.6);
+        Object.assign(d.P, { x, y, z, yaw, vx: 0, vz: 0 });
+        return true;
+      }
+      return false;
+    });
+    return !!window.__chair;
+  });
+  expect(n, 'there is an empty chair to run into').toBe(true);
+  await page.keyboard.down('w');
+  await wait(page, () => !!window.__chair.dyn);
+  await page.keyboard.up('w');
+  expect(errors).toEqual([]);
+});
+
 test('pistol: pick it from the menu, fire, reload', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page, FAST);

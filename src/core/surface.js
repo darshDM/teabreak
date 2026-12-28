@@ -322,6 +322,7 @@ const _c = new THREE.Color(),
 /** Best surface kind for a colour (and optionally the box size in metres). */
 export function surfaceFor(color, w = 0.3, h = 0.3, d = 0.3) {
   const k = BY_COLOR.get(color);
+  if (k === K.LEAF && h < 0.15 && Math.max(w, d) > 1) return K.GRASS; // flat and green: a lawn, not a bush
   if (k !== undefined) return k;
   const big = Math.max(w, h, d);
   _c.setHex(color).getHSL(_hsl);
@@ -483,6 +484,7 @@ void main(){
     alb *= mix(1.0, tx.r * tx.r * 4.0, vA.z * 0.75);
     alb *= 1.0 + (big - 0.5) * (inside ? 0.08 : 0.35) * min(vA.z, 0.8);
   }
+  if (abs(vA.x - 8.0) < 0.5) alb *= vec3(0.74, 0.66, 0.6); // lawns: deeper, less neon
   float bumpK = vA.w * 1.5 * clamp(1.0 - dist / 34.0, 0.0, 1.0);
   vec2 bn = (tx.gb - 0.5) * bumpK * 2.0;
   // ---- rounded edges: bend the normal near the borders of a box and catch the light there
