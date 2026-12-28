@@ -7,7 +7,7 @@ import { instances } from '../core/clump.js';
 import { TC } from '../core/math.js';
 import { BLOB, CYL, ROUND, SOFT, UB } from '../core/mesh.js';
 import { IM, state } from '../core/state.js';
-import { SurfaceMaterial, surfaceFor } from '../core/surface.js';
+import { SurfaceMaterial, surfaceFor, FAR_SHAPE } from '../core/surface.js';
 import { atlasTex, drawAtlas } from './screens.js';
 import { buildYourDesk } from './your-desk.js';
 import { buildCampus } from './zones/campus.js';
@@ -109,6 +109,9 @@ function chunkKey(e, k) {
   else at = Math.floor(e[0] / CHUNK) + ',' + Math.floor(e[2] / CHUNK);
   return mat + '|' + (e.shape || 'box') + '|' + at;
 }
+/** Static chunks inside the tower, for core/cull.js. */
+const FLOOR_CHUNKS = [],
+  LODS = []; // round shapes with a low-poly version for the distance
 function flushInstances() {
   const mats = {
     l: new SurfaceMaterial({ color: 0xffffff, box: true }),
@@ -160,6 +163,14 @@ function flushInstances() {
       im.geometry.boundingSphere = bb.getBoundingSphere(new THREE.Sphere());
       if (mat === 'g') im.renderOrder = 2;
       im.castShadow = mat === 'l' && !key.endsWith('flat') && !key.endsWith('far');
+      const at = key.split('|')[2];
+      if (shape !== 'box') {
+        const lo = new THREE.BufferGeometry().copy(FAR_SHAPE[shape]);
+        for (const k of ['aKind', 'aLife']) lo.setAttribute(k, im.geometry.attributes[k]);
+        lo.boundingSphere = im.geometry.boundingSphere;
+        LODS.push({ im, hi: im.geometry, lo, box: bb.clone(), indoor: at[0] === 'f' && at !== 'far' });
+      }
+      if (at[0] === 'f' && at.length === 2) FLOOR_CHUNKS.push({ im, floor: +at[1], solid: shape === 'box' });
       scene.add(im);
       proxy.meshes.push(im);
     }
@@ -182,4 +193,4 @@ function build() {
 
 // ---------- your screen ----------
 
-export { build };
+export { FLOOR_CHUNKS, LODS, build };

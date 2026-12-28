@@ -410,14 +410,14 @@ function apt(x, z, w, d, fl, colr, fx, fz, shops) {
 // ---------- small street props (add more here) ----------
 const PROPS = {
   bin: (x, z, c = 0x2e7d32) => {
-    bc(x, 0.4, z, 0.5, 0.8, 0.5, c);
+    bc(x, 0.4, z, 0.5, 0.8, 0.5, c).kind = SURF.PLASTIC;
     bc(x, 0.83, z, 0.54, 0.06, 0.54, 0x1b1b1b);
     col(x - 0.25, x + 0.25, 0, 0.85, z - 0.25, z + 0.25);
   },
   cart: (x, z, top, label, bg, fg) => {
     bc(x, 0.75, z, 1.8, 0.08, 0.9, WOOD);
     for (const sx of [-0.55, 0.55])
-      for (const sz of [-0.46, 0.46]) model(wheelParts(0.33, 0.06), x + sx, 0.33, z + sz);
+      for (const sz of [-0.46, 0.46]) model(wheelParts(0.24, 0.05), x + sx, 0.24, z + sz);
     bc(x - 0.95, 0.85, z, 0.08, 0.08, 0.9, WOOD);
     top(x, z);
     for (const sx of [-0.85, 0.85]) bc(x + sx, 1.5, z - 0.4, 0.04, 1.5, 0.04, DARK);

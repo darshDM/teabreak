@@ -23,7 +23,7 @@ You build exactly one entity for Office Block, a browser stress-buster game.
    (skip if the file exists).
 2. Implement `build`, the hooks and `update` using only `ctx`. Keep to the budget: ≤ 40 meshes,
    ≤ 30 debris pieces on break, cheap `update`.
-3. Follow the tone rules: slapstick only, no blood, no weapons, fictional brands, protected
+3. Follow the tone rules: slapstick only, no blood, no new weapons, fictional brands, protected
    characters stay `noHit`. New spoken lines are text pops; list them in the ticket Notes.
 
 ## Verify

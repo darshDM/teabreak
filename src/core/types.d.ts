@@ -130,6 +130,9 @@ export interface Ctx {
   anchor(name: string): Anchor;
   anchors(prefix?: string): Anchor[];
   mesh: {
+    /** rounded box */
+    round(parent: THREE_NS.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, color: number, kind?: number): THREE_NS.Mesh;
+    cyl(parent: THREE_NS.Object3D, x: number, y: number, z: number, r: number, len: number, axis: 'x' | 'y' | 'z', color: number, kind?: number): THREE_NS.Mesh;
     box(parent: THREE_NS.Object3D, x: number, y: number, z: number, w: number, h: number, d: number, color: number, bright?: boolean): THREE_NS.Mesh;
     mat(color: number, bright?: boolean): THREE_NS.Material;
     readonly unitBox: THREE_NS.BoxGeometry;
@@ -177,6 +180,8 @@ export interface Ctx {
   people: {
     actor(self: Entity, o: { colors: Record<string, number>; look?: Record<string, any>; extra?: (body: THREE_NS.Object3D, head: THREE_NS.Object3D) => void; hp?: number; at?: Partial<Anchor> }): any;
     say(actor: any, group: string, id?: string): string;
+    /** walk / run pose: ph = stride phase, k = 0 stand, 1 walk, 1.6 run */
+    gait(actor: any, ph: number, k: number): void;
     readonly boss: any;
     setBoss(actor: any): void;
   };

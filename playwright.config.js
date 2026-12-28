@@ -17,10 +17,10 @@ export default defineConfig({
     launchOptions: { args: gl },
   },
   projects: [
-    { name: 'desktop', use: { viewport: { width: 1280, height: 720 } } },
+    { name: 'desktop', testIgnore: /phone\.spec\.js/, use: { viewport: { width: 1280, height: 720 } } },
     {
       name: 'phone',
-      testMatch: /smoke\.spec\.js/,
+      testMatch: /(smoke|phone)\.spec\.js/,
       use: { ...devices['Pixel 7'], viewport: { width: 915, height: 412 }, launchOptions: { args: gl } },
     },
   ],

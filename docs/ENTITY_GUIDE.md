@@ -70,6 +70,7 @@ Every hit becomes a `Hit`: `{ kind, power, amount?, dir: [x,y,z], point, by }`.
 | Source | kind | by | damage |
 |---|---|---|---|
 | Player punch / slap (aimed at the entity's meshes) | `punch` / `slap` | `player` | 1 / 0.6 |
+| Pistol (hitscan, `core/raycast.js`) | `shot` | `player` | 1.5 |
 | Thrown chai or cigarette hits a collider | `throw` | `throw` | ≥ 0.35 |
 | A flying prop, ragdolled colleague or debris hits a collider | `impact` | `physics` | ½mv² based, ≤ 4 |
 | `ctx.hurt(self, {...})` / `ctx.breakEntity(self)` from code | anything | `script` | as given |
@@ -85,14 +86,14 @@ and ragdolls them; `onHit` gets `hit.down = true` on the knock-down.
 |---|---|
 | Basics | `THREE`, `CANNON`, `scene`, `cam`, `world` (cannon), `player` (x, y, z, yaw…), `now()`, `rng.R()` (deterministic, layout only), `rng.pick`, `rng.lerp` |
 | Anchors | `anchor(name)`, `anchors(prefix)` |
-| Meshes | `mesh.box(parent, x,y,z, w,h,d, color, bright?)`, `mesh.mat(color, bright?)`, `mesh.glass(opacity, color)`, `mesh.sign(text, w, h, bg, fg)`, `mesh.canvas(cw, ch, w, h, draw)`; re-parent signs/canvases with `self.group.add(m)` |
+| Meshes | `mesh.box(parent, x,y,z, w,h,d, color, bright?)`, `mesh.round(…, kind?)` (soft corners), `mesh.cyl(parent, x,y,z, r, len, axis, color, kind?)`, `mesh.mat(color, bright?)`, `mesh.glass(opacity, color)`, `mesh.sign(text, w, h, bg, fg)`, `mesh.canvas(cw, ch, w, h, draw)`; re-parent signs/canvases with `self.group.add(m)` |
 | Space | `collider(self, …)`, `removeColliders(self)`, `toWorld(self, x, y, z)`, `center(self)`, `refreshBounds(self)`, `distToPlayer(self)`, `blocked(x, z, y)`, `floorAt(x, z)` |
 | Damage | `hurt(self, hit)`, `breakEntity(self, hit?)` |
 | Debris | `debris.shatter(center, w, h, yaw, {count, dir, power, color})`, `debris.explode(group, {dir, power, cap, keep})`, `debris.chunks(x,y,z, n, color, {power, size})`, `debris.sparks`, `debris.smoke`, `debris.spill(x, floorY, z, {color, radius, slippery})`, `debris.paper` |
 | Sound | `sfx.glassCrash`, `glassCrack`, `crunch`, `metalBang`, `zap`, `beep(n, freq)`, `whir(sec)`, `alarm(pos) → stop()`, `burst`, `tone`; all take a world position. `audio.clip(url, pos)`, `audio.thud(kind)` |
 | HUD | `hud.toast(text)`, `hud.pop(actorOrPoint, text)` |
 | Score | `score.relieve(stress, rupees, label?)`, `score.stress`, `score.bill` (usually automatic) |
-| People | `people.actor(self, {colors, look, extra, hp})`, `people.say(actor, group, id)`, `people.boss` |
+| People | `people.actor(self, {colors, look, extra, hp})`, `people.say(actor, group, id)`, `people.gait(actor, phase, k)` (walk pose), `people.boss` |
 
 Effects that must look random each time use `Math.random()`. `rng.R()` is seeded for the world layout:
 don't call it from hooks.

@@ -9,11 +9,11 @@ neighbourhood, one satisfying crunch at a time. Ten minutes later you feel bette
 ## Pillars
 
 1. **Instant catharsis.** Every input does something: a hit always gets a sound, a wobble, a reaction.
-   No menus, no fail states, no timers.
+   No fail states, no timers; menus are short dropdowns that never stop play.
 2. **A place you recognise.** An Indian tech-park street: chai tapri, auto stand, xerox shop, society
    garden, traffic cop. Small, dense, and full of details worth wrecking.
 3. **Slapstick, not violence.** Cartoon physics, dizzy stars, ragdolls that get back up, Hinglish
-   one-liners. Never blood, never weapons. (Full rules: AGENTS.md.)
+   one-liners. Never blood. The one pistol is a cartoon prop. (Full rules: AGENTS.md.)
 4. **Plays anywhere.** A phone in landscape is a first-class target; one tap to start, no downloads.
 
 ## Loop
@@ -30,6 +30,7 @@ the device.
 | Punch/slap a colleague | −1 (−3 knock-down) | — |
 | Hit the boss | −2.5 per hit, −12 when he goes down | — |
 | Throw chai at someone | −1.5 | — |
+| Shoot a wall / a pane / a passing vehicle | −0.05 / −0.4 / −0.6 | ₹200 / ₹1,500 / ₹4,000 |
 | Knock a prop flying | −1.2 | monitor ₹9,000 · chair ₹4,500 · plant ₹1,200 … |
 | Damage an entity | `hitRelief` (default −0.6) | 2% of its value per hit |
 | Break an entity | `relief` (printer −8, glass −6, car −25) | its `value` (printer ₹45,000, car ₹8,50,000) |
@@ -40,13 +41,18 @@ Values are tuned for feel, not realism: bigger and more personal things should f
 
 | | PC | Phone (landscape) |
 |---|---|---|
-| Move / look | WASD + mouse | left / right joystick |
-| Punch / slap | R / T | Punch / Slap buttons |
-| Action (sit, buy, print, talk, lift…) | E (first button) | the buttons in the middle |
+| Move / look | WASD + mouse | left thumb stick (floats) / drag anywhere on the right |
+| Run / jump | Shift / Space | push the stick past its ring / Jump button |
+| Choose weapon | Tab, 1 / 2 or wheel | weapon button, top right |
+| Punch · fire | left click (or R with fists) | big button; hold to keep firing, drag it to aim |
+| Slap · aim | right click (or T with fists) | Slap / Aim button |
+| Reload | R | Reload button (automatic when empty) |
+| Settings | M | gear button |
+| Action (sit, buy, print, talk, lift…) | E; opens the menu when there are more than two | the buttons in the middle |
 | Sip chai / puff | Q / F (hold) | Sip / Puff (hold) |
-| Throw chai / cigarette | H / G | Throw buttons |
+| Throw chai / cigarette | H / G, or the weapon menu | weapon menu, then Throw |
 
-Actions appear as buttons near what they belong to; entities add their own (`interact`).
+More than two actions collapse into a "More" dropdown; entities add their own (`interact`).
 
 ## Tone guide for content
 

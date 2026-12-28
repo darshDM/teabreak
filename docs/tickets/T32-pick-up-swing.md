@@ -22,7 +22,7 @@ Let the player pick up light things (keyboard, stapler, file) and swing them for
 ## Acceptance
 
 - [ ] Core change: update docs/ENTITY_GUIDE.md (new hit kind) and BASE_DAMAGE.
-- [ ] Tone: office supplies only; no weapons.
+- [ ] Tone: office supplies only.
 - [ ] `npm run build` and `npm test` pass; docs updated (ARCHITECTURE / ENTITY_GUIDE) if the contract changed.
 - [ ] Ticket `status: done`.
 

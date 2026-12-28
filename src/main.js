@@ -1,5 +1,6 @@
 // Boot + frame loop. Imports every system and runs them each frame in a fixed order.
 import './style.css';
+import * as THREE from 'three';
 import { PROPLIST } from './core/builders.js';
 import { attack } from './core/combat.js';
 import { RAGS } from './core/physics.js';
@@ -21,6 +22,8 @@ import { R, pick } from './core/math.js';
 import { emitters, stepParticles } from './core/particles.js';
 import { physInit, stepPhys } from './core/physics.js';
 import { adapt } from './core/gfx.js';
+import { updCull } from './core/cull.js';
+import { castBullet } from './core/raycast.js';
 import { resize } from './core/resize.js';
 import { GUN, primary, reload, secondary, setWeapon, updWeapon } from './player/weapons.js';
 import { PEOPLE, clockMeshes, state } from './core/state.js';
@@ -99,6 +102,7 @@ function frame(t) {
     }
   }
   if (state.myScreen) state.myScreen.sprite.position.y = state.SEAT.b + 2.2 + Math.sin(t / 400) * 0.08;
+  updCull(dt);
   updSky(dt);
   renderFrame();
   requestAnimationFrame(frame);
@@ -261,5 +265,6 @@ function exposeDebug() {
     secondary,
     reload,
     renderer,
+    castBullet: (o, d) => castBullet(o, d, 140, (a) => new THREE.Vector3(...a)),
   };
 }

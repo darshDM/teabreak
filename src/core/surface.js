@@ -651,3 +651,10 @@ export const ROUND = roundGeometry(Q.round, 3.4), // rounded: limbs, heads
   SOFT = roundGeometry(4, 7, 0.4), // box with soft corners: car bodies, cushions
   BLOB = roundGeometry(Math.max(3, Q.round), 2.3), // nearly a ball (leaves)
   CYL = new THREE.CylinderGeometry(0.5, 0.5, 1, 14, 1); // axis = y
+/** Low-poly stand-ins for distant static shapes (core/cull.js). */
+export const FAR_SHAPE = {
+  round: roundGeometry(1, 3.4),
+  soft: roundGeometry(1, 7),
+  blob: roundGeometry(2, 2.3),
+  cyl: new THREE.CylinderGeometry(0.5, 0.5, 1, 6, 1),
+};

@@ -130,6 +130,7 @@ export function updEntities(ctx, dt) {
 }
 
 const ray = new THREE.Raycaster();
+ray.layers.enableAll(); // batched meshes live on another layer (core/autobatch.js)
 /**
  * What object entity is the camera looking at, within reach?
  * @returns {{self: Entity, distance: number, point: THREE.Vector3} | null}

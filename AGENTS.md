@@ -35,7 +35,8 @@ npm scripts) unless you are debugging a failure.
 | `src/entities/objects/`, `src/entities/people/` | **Interactive things, one per file** (auto-discovered) |
 | `src/world/zones/` | Static city zones; each publishes named anchors |
 | `src/world/` | Props, people builders, street life, lift, palette, `city.js` constants |
-| `src/player/` | First-person player, hands, chai/cigarette, throwing |
+| `src/player/` | First-person player and movement, hands, weapons (fists, pistol), chai/cigarette, throwing |
+| `src/ui/` | HUD, control buttons, dropdown menus, settings panel |
 | `src/legacy/` | Older systems not yet migrated (mosquito, cleaner) |
 | `src/data/` | Dialogue, voice clip tables, reaction lines |
 | `docs/` | `CITY_PLAN.md` (map + anchors), `ARCHITECTURE.md`, `GAME_DESIGN.md`, `ENTITY_GUIDE.md`, `tickets/` |
@@ -71,8 +72,9 @@ npm scripts) unless you are debugging a failure.
 ## Tone rules (non-negotiable)
 
 - **Slapstick only.** Things wobble, dent, shatter, spill and fly; people stagger, get dizzy stars,
-  ragdoll and get back up. **No blood, no gore, no injuries shown, no weapons** (no guns, knives,
-  bats). Office supplies and food are fine.
+  ragdoll and get back up. **No blood, no gore, no injuries shown.** Office supplies and food are fine.
+- **One gun, played for laughs.** The pistol is a cartoon prop: hits puff chalk dust, people fly and get
+  back up. No other real weapons (knives, bats, rifles), and it never harms the protected list below.
 - **Never hittable:** animals (dog, cow), the chaiwala and the tapri gang, street vendors, children
   (there are none in the game). Use `noHit: true` or a toast string for things that refuse.
 - **Fictional names and brands only.** Shops, companies, logos and people are made up. No real
@@ -94,6 +96,7 @@ your ticket's Notes so they can be recorded later.
 | Meshes per entity | ≤ 40 (merge or use fewer boxes; static scenery goes through the instanced builders) |
 | Live physics debris | capped at 110 by `core/debris.js`; keep a break under ~30 pieces |
 | `update()` work | cheap, every frame, only while the player is within `activeRange` (default 45 m) |
+| Surfaces | colours pick a material (`core/surface.js`); add one with `registerSurfaces`, not a new texture |
 | Textures | canvas textures ≤ 512 px; no image downloads |
 | Sound | procedural `ctx.sfx` or existing clips; no new audio files |
 
@@ -109,5 +112,6 @@ Facing 0 looks +z (the road), `Math.PI` looks −z (the office). Details and the
 ## Debugging
 
 In the browser console: `__dbg` has the player (`P`), `ctx`, `INSTANCES`, `ent('printer')`,
-`spawn(id, at)`, `hurt`, `breakEntity`, `score`, `attack('punch')`. `__dbg.ctx.anchors('office.')`
+`spawn(id, at)`, `hurt`, `breakEntity`, `score`, `attack('punch')`, `setWeapon('pistol')`,
+`primary(true)`, `GUN`, `renderer`. URL options: `?q=low|medium|high`, `?time=noon|evening|night`, `?weather=rain`. `__dbg.ctx.anchors('office.')`
 lists anchors. In the sandbox, `__dbg.self` is the entity under test.

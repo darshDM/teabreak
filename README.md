@@ -23,8 +23,8 @@ Open the printed URL (use the Network URL on your phone, same Wi-Fi).
 ## Play
 
 Walk around the office, its campus, the market lane, the traffic junction and the society park.
-Punch (R), slap (T), throw your chai (H). Every hit lowers your **Stress** and adds to the **Nuksaan ₹**
-damage bill. On a phone: joysticks, Punch/Slap buttons, landscape.
+Left click punches or fires, right click slaps or aims; pick fists, pistol or your hot chai from the weapon menu (Tab, 1 / 2 or the wheel). Every hit lowers your **Stress** and adds to the **Nuksaan ₹**
+damage bill. On a phone: walk with the left thumb, drag anywhere on the right to look, landscape. The gear button (M) has graphics quality, time of day and weather.
 
 ## Develop
 

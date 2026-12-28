@@ -1,6 +1,7 @@
 // Final image on "high": the scene goes into a multisampled target, bright parts bloom, then a light
 // vignette. On low / medium the scene is drawn straight to the screen (phones).
 import * as THREE from 'three';
+import { updBatches } from './autobatch.js';
 import { cam, renderer, scene } from './engine.js';
 import { Q } from './gfx.js';
 
@@ -63,6 +64,7 @@ const draw = (p, target) => {
   renderer.render(p.s, quadCam);
 };
 export function renderFrame() {
+  updBatches();
   if (!Q.bloom || !renderer.capabilities.isWebGL2) {
     renderer.render(scene, cam);
     return;

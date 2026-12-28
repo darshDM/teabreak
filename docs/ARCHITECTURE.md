@@ -20,13 +20,38 @@ procedural sound, so the whole game is small enough for phones.
 `update` (player movement, actions) → `updItem` (chai/cig in hand) → `updPlayer` (hands, camera) →
 `updLife` (walkers, traffic) → `updActors` (animated people; the attack swing calls `doHit` here) →
 **`updEntities`** → `stepPhys` (cannon step, ragdolls, props) → **`updDebris`** → mosquito, wet floor,
-ambience, lift → speech pops → particles → screen redraws → render.
+ambience, lift → speech pops → particles → screen redraws → `updSky` → `renderFrame`.
 
-`dt` is clamped to 50 ms, so slow devices (and headless tests) run slower instead of skipping.
+World `dt` is clamped to 50 ms, so slow devices (and headless tests) run slower instead of skipping. The
+player's own movement gets up to 100 ms, so walking speed holds on a slow phone.
+
+## Rendering
+
+- `core/surface.js`: one shader for everything lit. A colour picks a surface kind (`SURF`: wood, tile,
+  asphalt, fabric, skin…) with its own procedural texture layer, bump, roughness, metalness and
+  reflection. It does its own tone mapping (`core/env.js` `ENV_GLSL`). Signs and screens stay unlit.
+- `world/sky.js`: day cycle, sun, clouds, fog, rain, street lamps, the live reflection cube and the one
+  shadow light (the sun outdoors, the ceiling light indoors). Objects with `userData.noReflect` are left
+  out of reflections.
+- `core/gfx.js`: quality presets, saved settings and adaptive resolution (`adapt`). `core/post.js`:
+  bloom and vignette on High only.
+
+## Player movement and weapons
+
+- `player/player.js` `move()`: momentum, sprint, jump, step smoothing, standing on collider tops. Running
+  into a loose prop detaches it (`shove` in physics.js); a kinematic body pushes debris and ragdolls.
+- `player/weapons.js`: weapon selection, pistol model, recoil, tracers, marks. `core/raycast.js`
+  `castBullet` finds the first thing on the line of fire, plus the glass it passed through.
+
+## Controls and menus
+
+`core/input.js` maps keys, mouse and touch to `primary` / `secondary` / `jump` / `doAct`. `ui/controls.js`
+draws the buttons, `ui/menu.js` is the one dropdown component (keyboard, touch, works in the rotated
+phone layout), `ui/settings.js` the settings panel.
 
 ## Static world
 
-- `core/builders.js`: `box`/`bc` push axis-aligned boxes into `B.l` (lit), `B.b` (unlit / glowing),
+- `core/batch.js` (re-exported by `builders.js`): `box`/`bc` push axis-aligned boxes, `shaped`/`model` rounded and turned parts, into `B.l` (lit), `B.b` (unlit / glowing),
   `B.g` (glass). `col` adds a collider (also indexed in a 4 m grid, `forColsNear`). `sf` adds a
   walkable surface. `lframe`/`mk` build in a facade's local frame (used by `apt` and shops).
   `pmark`/`pend` record a range of boxes as a **prop** (`PROPLIST`) that physics can detach.
