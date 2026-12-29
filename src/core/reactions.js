@@ -1,5 +1,4 @@
-// Who says what when hit (role-based voice reactions).
-import { playClip } from './audio.js';
+// Who says what when hit (role-based captions).
 import { R, pick } from './math.js';
 import { RX } from '../data/reactions.js';
 import { CLEANER } from '../legacy/cleaner.js';
@@ -15,23 +14,12 @@ function roleOf(a) {
   if (a.z > 34) return 'shop';
   return 'street';
 }
+/** A line for the actor from RX[grp] (random unless id is given). */
 function say2(a, grp, id) {
   const set = RX[grp];
   if (!set) return '';
   const e = set[id] || set[pick(Object.keys(set))];
-  const g = a.colors && a.colors.longH ? 'f' : 'm';
-  const u = e[g] || e.m || e.f;
-  a.vr = a.vr || 0.93 + R() * 0.16;
-  const now = performance.now();
-  if (!(a.saidT > now)) {
-    playClip(u, [a.x, a.b + 1.6, a.z], {
-      rate: a.vr,
-      ref: 2,
-      roll: 1,
-    });
-    a.saidT = now + 1100;
-  }
-  return e.t;
+  return e;
 }
 function react(a, kind) {
   let grp, t;
@@ -47,7 +35,7 @@ function react(a, kind) {
     const r = roleOf(a);
     grp = R() < 0.4 && r !== 'boss' ? 'pain' : r;
   }
-  if (a.noHit || (a.rec && a.rec.noHit)) grp = 'tapri';
+  if (a.noHit) grp = 'tapri';
   t = say2(a, grp, a.boss && grp == 'boss' ? pick(['b0', 'b1', 'b2', 'b3', 'b4', 'b5']) : null);
   if (t) pop(a, t);
 }

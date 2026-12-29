@@ -36,17 +36,22 @@ export default defineEntity({
   relief: 12, // ...and when he goes down
 
   build(ctx, self) {
-    const B = ctx.mesh.box;
     const a = ctx.people.actor(self, {
       colors: { sh: 0xf8fafc, pa: 0x6b7280, sk: 0xc68642, hr: 0x2a2a2a },
-      look: { wide: 1.25, noBadge: 1, bald: 1, boss: 1, tie: 1 },
-      hp: self.def.hp,
-      extra: (body, head) => {
-        B(body, 0, 1.15, 0.152, 0.08, 0.42, 0.012, 0xb91c1c); // red tie
-        B(body, 0, 0.86, 0, 0.57, 0.06, 0.32, 0x1b1b1b); // belt
-        B(head, 0, 0.08, 0.152, 0.17, 0.035, 0.012, 0x1b1b1b); // moustache
-        B(head, 0, 0.18, 0.155, 0.26, 0.05, 0.012, 0x111111); // glasses
+      look: {
+        wide: 1.12,
+        belly: 0.075,
+        noBadge: 1,
+        bald: 1,
+        boss: 1,
+        tie: 1,
+        tash: 1,
+        specs: 1,
+        beard: 0,
+        half: 0,
+        habit: 'waist',
       },
+      hp: self.def.hp,
     });
     a.boss = true; // core uses this for his voice lines and a shorter ragdoll
     ctx.people.setBoss(a);
@@ -80,7 +85,6 @@ export default defineEntity({
       lastHit: -9,
       away: 0, // seconds the player has been out of the cabin (hide)
       stuck: 0,
-      ph: 0,
       prevSt: 'ok',
     };
   },
@@ -95,8 +99,7 @@ export default defineEntity({
     if (d.prevSt === 'up' && a.st === 'ok') recovered(ctx, self);
     d.prevSt = a.st;
     if (a.st !== 'ok') {
-      // core is throwing him about: drop any pose of ours
-      for (const l of a.legs) l.rotation.x *= 0.8;
+      a.pose = null; // core is throwing him about
       if (d.mood === 'hide') d.mood = 'beg';
       return;
     }
@@ -108,7 +111,8 @@ export default defineEntity({
     if (d.mood === 'hide') return hide(ctx, self, dt, now, inCabin);
     if (d.mood === 'beg' && a.hp > a.hpMax / 2) d.mood = 'normal'; // got his hp back after a knock-down
     if (d.mood === 'normal' && a.hp <= a.hpMax / 2) d.mood = 'beg';
-    if (!inCabin) return idle(a);
+    a.pose = d.mood === 'beg' ? 'beg' : null;
+    if (!inCabin) return;
     // normal / beg: walk up to the player and stand in their face (begging stays in punching range)
     const begging = d.mood === 'beg',
       speed = begging ? 0.7 : WALK_SPEED;
@@ -129,20 +133,13 @@ export default defineEntity({
       a.yaw = Math.atan2(P.x - a.x, P.z - a.z);
     }
     if (begging) {
-      // hands folded, a nervous little bob
-      a.arms.forEach((ar, i) => {
-        ar.rotation.x = -1.35 + Math.sin(now * 9) * 0.06;
-        ar.rotation.z = (i ? -1 : 1) * 0.5;
-      });
-      a.body.rotation.x = 0.12;
       if (now > d.say && now - d.lastHit > 1.2) {
         d.say = now + 3.2;
         const first = !d.begged;
         d.begged = true;
         ctx.hud.pop(a, first ? ctx.people.say(a, 'boss', 'b3') : ctx.rng.pick(BEG)); // b3: "Ok ok, hike de dunga!"
       }
-    } else if (there) idle(a);
-    place(a);
+    }
   },
 
   onHit(ctx, self, hit) {
@@ -182,37 +179,26 @@ function run(ctx, self, dt, now) {
     d.say = now + 3;
     ctx.hud.pop(a, ctx.rng.pick(RUN));
   }
-  // arms flapping over his head
-  a.arms.forEach((ar, i) => {
-    ar.rotation.x = -2.6 + Math.sin(now * 22 + i * 3) * 0.45;
-    ar.rotation.z = 0;
-  });
+  a.pose = 'flap'; // arms over his head
   if (follow(ctx, self, dt, RUN_SPEED)) {
     d.mood = 'normal';
     d.path = null;
-    idle(a);
+    a.pose = null;
   }
-  place(a);
 }
 
 function hide(ctx, self, dt, now, inCabin) {
   const d = self.data,
     a = d.actor;
   if (!d.crouched) {
-    if (!follow(ctx, self, dt, 1.6)) return place(a);
+    a.pose = null;
+    if (!follow(ctx, self, dt, 1.6)) return;
     d.crouched = true;
     a.yaw = self.yaw;
     d.say = now + 0.3;
   }
-  // crouched behind the desk, folded up, peeking over it now and then
-  const peek = Math.pow(Math.max(0, Math.sin(now * 0.9)), 8) * 0.3;
-  a.root.position.y = a.b - 0.62 + peek;
-  a.body.rotation.x = 0.3 - peek;
-  for (const l of a.legs) l.rotation.x = -1.4;
-  a.arms.forEach((ar, i) => {
-    ar.rotation.x = -2.9;
-    ar.rotation.z = (i ? -1 : 1) * 0.25;
-  });
+  // folded up behind the desk, peeking over it now and then
+  a.pose = Math.sin(now * 0.9) > 0.93 ? null : 'cower';
   if (inCabin) {
     d.away = 0;
     if (now > d.say) {
@@ -221,9 +207,7 @@ function hide(ctx, self, dt, now, inCabin) {
     }
   } else if ((d.away += dt) > 4) {
     d.mood = 'normal';
-    for (const l of a.legs) l.rotation.x = 0;
-    a.body.rotation.x = 0;
-    place(a);
+    a.pose = null;
     ctx.hud.pop(a, BACK);
   }
 }
@@ -258,38 +242,14 @@ function walk(ctx, self, tx, tz, speed, dt, near) {
   const sp = Math.min(dist - near * 0.5, speed * dt),
     nx = a.x + (dx / dist) * sp,
     nz = a.z + (dz / dist) * sp;
-  let mv = 0;
-  if (!ctx.blocked(nx, a.z, a.b)) {
-    a.x = nx;
-    mv = 1;
-  }
-  if (!ctx.blocked(a.x, nz, a.b)) {
-    a.z = nz;
-    mv = 1;
-  }
+  if (!ctx.blocked(nx, a.z, a.b)) a.x = nx;
+  if (!ctx.blocked(a.x, nz, a.b)) a.z = nz;
   const f = d.floor; // never leaves floor 2's walkable area
   if (f) {
     a.x = Math.max(f.x0, Math.min(f.x1, a.x));
     a.z = Math.max(f.z0, Math.min(f.z1, a.z));
   }
-  d.ph += dt * (speed > 2 ? 13 : 6) * mv;
-  const s = Math.sin(d.ph) * (speed > 2 ? 0.9 : 0.5) * mv;
-  a.legs[0].rotation.x = s;
-  a.legs[1].rotation.x = -s;
-  const c = Math.cos(d.ph) * (speed > 2 ? 1.3 : 0.7) * mv; // knees fold as the foot comes forward
-  a.knees[0].rotation.x = 0.1 + Math.max(0, -c);
-  a.knees[1].rotation.x = 0.1 + Math.max(0, c);
   return false;
-}
-
-function idle(a) {
-  a.legs[0].rotation.x *= 0.8;
-  a.legs[1].rotation.x *= 0.8;
-}
-
-function place(a) {
-  a.root.position.set(a.x, a.b, a.z);
-  a.root.rotation.y = a.yaw;
 }
 
 function inside(c, a) {

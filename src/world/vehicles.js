@@ -3,7 +3,7 @@
 // Wheels are separate ([x, y, z, radius, width]) so traffic can spin them.
 import { SURF } from '../core/surface.js';
 
-const { PAINT, WINDOW, GLOW, RUBBER, METAL, PLASTIC, FABRIC, SKIN } = SURF;
+const { PAINT, WINDOW, GLOW, RUBBER, METAL, PLASTIC, FABRIC } = SURF;
 const Q = Math.PI / 2;
 const WARM = 0xfff0c0,
   RED = 0xd42a2a,
@@ -43,7 +43,7 @@ function carModel(c) {
   for (const x of [-1.28, 1.28]) for (const z of [-0.79, 0.79]) wheels.push([x, 0.33, z, 0.33, 0.22]);
   return { parts, wheels, len: 4.2 };
 }
-function autoModel(driver) {
+function autoModel() {
   const G = 0x2e9e4f,
     Y = 0xf5c518,
     D = 0x22262b;
@@ -68,7 +68,6 @@ function autoModel(driver) {
       ['cyl', -0.22, 1.3, s * 0.62, 0.045, 0.95, 0.045, D, METAL],
       ['soft', -1.2, 0.68, s * 0.5, 0.05, 0.12, 0.14, RED, GLOW],
     );
-  if (driver) parts.push(...rider(0.2, 0.8, driver, null));
   return {
     parts,
     wheels: [
@@ -77,9 +76,11 @@ function autoModel(driver) {
       [0.98, 0.24, 0, 0.24, 0.13],
     ],
     len: 2.6,
+    // where the driver sits: x, hip height, feet and grips (core/pose.js, heights in upright body space)
+    rider: { x: 0.14, y: 0.93, z: 0, lean: 0.06, feet: [0.13, 0.47, 0.42], bars: [0.25, 1.15, 0.5] },
   };
 }
-function scooterModel(c, r) {
+function scooterModel(c) {
   const parts = [
     ['round', -0.28, 0.5, 0, 0.72, 0.36, 0.34, c, PAINT],
     ['soft', 0.12, 0.27, 0, 0.5, 0.07, 0.32, 0x2a2e33, PLASTIC], // footboard
@@ -98,7 +99,6 @@ function scooterModel(c, r) {
       ['cyl', 0.36, 1.18, s * 0.2, 0.012, 0.2, 0.012, 0x222222, METAL],
       ['round', 0.36, 1.29, s * 0.22, 0.025, 0.09, 0.13, 0x222222, PLASTIC],
     );
-  if (r) parts.push(...rider(-0.12, 0.8, r, r.helmet));
   return {
     parts,
     wheels: [
@@ -106,30 +106,8 @@ function scooterModel(c, r) {
       [0.55, 0.23, 0, 0.23, 0.1],
     ],
     len: 1.4,
+    rider: { x: -0.16, y: 0.9, z: 0, lean: 0.1, feet: [0.1, 0.38, 0.4], bars: [0.27, 1.13, 0.5] },
   };
-}
-/** Someone sitting on (x, seat height y), hands on the bars. r = {sh, pa, sk, hr} */
-function rider(x, y, r, helmet) {
-  const a = [
-    ['round', x, y + 0.36, 0, 0.27, 0.62, 0.42, r.sh, FABRIC, [0, 0, -0.08]],
-    ['round', x + 0.06, y + 0.84, 0, 0.27, 0.31, 0.26, r.sk, SKIN],
-    ['round', x + 0.06, y + 0.68, 0, 0.13, 0.12, 0.13, r.sk, SKIN],
-  ];
-  if (helmet)
-    a.push(
-      ['round', x + 0.04, y + 0.9, 0, 0.33, 0.31, 0.32, helmet, PAINT],
-      ['round', x + 0.13, y + 0.87, 0, 0.18, 0.14, 0.27, 0x14181d, WINDOW],
-    );
-  else a.push(['round', x + 0.02, y + 0.96, 0, 0.29, 0.15, 0.28, r.hr, SURF.HAIR]);
-  for (const s of [-1, 1])
-    a.push(
-      ['round', x + 0.13, y + 0.42, s * 0.24, 0.3, 0.12, 0.12, r.sh, FABRIC, [0, 0, -0.5]],
-      ['round', x + 0.36, y + 0.33, s * 0.25, 0.28, 0.09, 0.09, r.sk, SKIN, [0, 0, 0.1]],
-      ['round', x + 0.18, y + 0.02, s * 0.14, 0.46, 0.17, 0.17, r.pa, FABRIC],
-      ['round', x + 0.4, y - 0.25, s * 0.15, 0.13, 0.5, 0.14, r.pa, FABRIC, [0, 0, 0.12]],
-      ['round', x + 0.46, y - 0.48, s * 0.15, 0.25, 0.09, 0.11, 0x1a1a1a, PLASTIC],
-    );
-  return a;
 }
 /** Parts of one wheel around its own hub (axis z). */
 function wheelParts(r, w) {

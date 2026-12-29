@@ -1,12 +1,12 @@
 // Housekeeping bhaiya mops the lobby; wet floor makes you slip (to be migrated to entities).
 import * as THREE from 'three';
-import { actorFrom, makeBody } from '../core/actors.js';
+import { addActor } from '../core/actors.js';
+import { reach } from '../core/pose.js';
 import { thud } from '../core/audio.js';
 import { scene } from '../core/engine.js';
 import { R } from '../core/math.js';
 import { gb } from '../core/mesh.js';
 import { say2 } from '../core/reactions.js';
-import { MOS } from './mosquito.js';
 import { P } from '../player/player.js';
 import { pop } from '../ui/hud.js';
 import { LIFE } from '../world/street-life.js';
@@ -23,38 +23,37 @@ function spawnCleaner() {
     sk: 0x8d5524,
     hr: 0x161616,
   };
-  const P2 = makeBody(c, {
-    noBadge: 1,
-    extra: (body) => {
-      const m = new THREE.Group();
-      m.position.set(0.24, 0, 0.38);
-      body.add(m);
-      const st = gb(m, 0, 0.62, 0, 0.03, 1.3, 0.03, 0x8b5a2b);
-      st.rotation.x = 0.38;
-      gb(m, 0, 0.04, 0.25, 0.34, 0.05, 0.12, 0xd1d5db);
-      body.userData.mop = m;
-    },
+  const a = addActor({
+    x: -11,
+    z: 3,
+    yaw: Math.PI / 2,
+    colors: c,
+    look: { noBadge: 1, tash: 1, half: 1, tee: 0, habit: null },
   });
-  const a = actorFrom(P2, -11, 0, 3, Math.PI / 2, 2, c, {
-    noBadge: 1,
-  });
-  Object.assign(a, {
-    kind: 'walk',
-    dir: 1,
-    sp: 0.55,
-    x0: -12.2,
-    x1: 8,
-    ph: 0,
-    mop: P2.body.userData.mop,
-    lastWet: -99,
-  });
+  const m = (a.mop = new THREE.Group());
+  gb(m, 0, 0.66, 0, 0.026, 1.3, 0.026, 0x8b5a2b);
+  gb(m, 0, 0.02, 0, 0.34, 0.05, 0.12, 0xd1d5db);
+  a.root.add(m);
+  // both hands on the stick, pushing it to and fro in front
+  a.busy = () => {
+    const ok = a.st === 'ok',
+      t = performance.now() * 0.003,
+      x = Math.sin(t) * 0.28;
+    m.visible = ok;
+    if (!ok) return;
+    m.position.set(x, 0.02, 0.62 + Math.cos(t * 2) * 0.05);
+    m.rotation.set(-0.42, 0, x * 0.75);
+    a.spine.rotation.x += 0.2;
+    reach(a, 1, 0.1, 1.2, 0.2);
+    reach(a, 0, -x * 0.35, 1.0, 0.32);
+  };
+  Object.assign(a, { kind: 'walk', dir: 1, sp: 0.55, x0: -12.2, x1: 8, lastWet: -99 });
   LIFE.push(a);
   CLEANER = a;
 }
 function updWet(dt) {
   const a = CLEANER;
   if (a && a.st == 'ok') {
-    if (a.mop) a.mop.rotation.y = Math.sin(MOS.t * 3) * 0.5;
     if (Math.abs(a.x - a.lastWet) > 0.55) {
       a.lastWet = a.x;
       const m = new THREE.Mesh(
@@ -95,7 +94,6 @@ function updWet(dt) {
         slipCool = 4;
         thud('punch');
         if (CLEANER && Math.abs(CLEANER.b - P.y) < 1 && Math.hypot(CLEANER.x - P.x, CLEANER.z - P.z) < 12) {
-          CLEANER.saidT = 0;
           pop(CLEANER, say2(CLEANER, 'cleaner', 'c1'));
         }
         break;

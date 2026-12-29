@@ -1,7 +1,6 @@
 // Throwing chai/cigarette: glass shatters, chai splashes and stains, cigarette smoulders.
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { convert } from '../core/actors.js';
 import { thud } from '../core/audio.js';
 import { floorUnder } from '../core/collision.js';
 import { scene } from '../core/engine.js';
@@ -12,7 +11,7 @@ import { PW, YOU, impactSound, pmat, statics } from '../core/physics.js';
 import { hurtPerson } from '../core/damage.js';
 import { react } from '../core/reactions.js';
 import { relieve } from '../core/score.js';
-import { ACTORS, PEOPLE, state } from '../core/state.js';
+import { ACTORS, state } from '../core/state.js';
 import { V, chaiG, cigG, shardM } from './hands.js';
 import { HELD } from './held.js';
 import { P } from './player.js';
@@ -163,42 +162,24 @@ function thrownHits(th) {
   const near = (x, bb, z, top) => Math.hypot(q.x - x, q.z - z) < 0.33 && q.y > bb + 0.25 && q.y < bb + top;
   let who = null;
   for (const a of ACTORS)
-    if ((a.st == 'ok' || a.st == 'hit') && near(a.x, a.b, a.z, 1.85)) {
+    if (a.on && !a.ride && (a.st == 'ok' || a.st == 'hit') && near(a.x, a.b, a.z, a.seat ? 1.5 : 1.85)) {
       who = a;
       break;
     }
-  if (!who)
-    for (const r of PEOPLE)
-      if (!r.actor && near(r.x, r.b, r.z, r.seat ? 1.6 : 1.85)) {
-        who = r;
-        break;
-      }
   if (!who) return;
   th.hitDone = true;
   const line = pick(th.type == 'chai' ? CHAI_HIT : CIG_HIT);
-  let a = who.root ? who : null;
-  if (!a && !who.seat && !who.noHit) a = convert(who);
-  if (a) {
-    a.st = 'hit';
-    a.t = 0;
-    a.tv -= 3;
-    a.hv += (R() - 0.5) * 10;
-    a.flail = 1;
-    a.yaw = Math.atan2(P.x - a.x, P.z - a.z);
-    react(a, th.type);
-    if (a.entity) hurtPerson(a.entity, { kind: 'throw', power: 1, by: 'throw', item: th.type }, false);
+  if (!who.noHit) {
+    who.st = 'hit';
+    who.t = 0;
+    who.tv -= 3;
+    who.hv += (R() - 0.5) * 10;
+    who.flail = 1;
+    if (!who.seat) who.yaw = Math.atan2(P.x - who.x, P.z - who.z);
+    if (who.entity) hurtPerson(who.entity, { kind: 'throw', power: 1, by: 'throw', item: th.type }, false);
     else relieve(1.5, 0);
-  } else {
-    const ps = {
-      x: who.x,
-      b: who.b,
-      z: who.z,
-      st: 'ok',
-      colors: who.c,
-      noHit: who.noHit,
-    };
-    react(ps, th.type);
   }
+  react(who, th.type);
   if (th.type == 'chai') th.breakAt = 4;
   else {
     b.velocity.scale(-0.25, b.velocity);

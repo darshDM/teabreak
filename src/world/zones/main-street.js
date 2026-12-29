@@ -9,7 +9,7 @@ import { TALK } from '../../data/dialogue.js';
 import { CHAI, DARK, GLASS, STEEL, WOOD } from '../palette.js';
 import { handAt, npc, standing, tag } from '../people.js';
 import { JX0, JX1 } from '../city.js';
-import { PROPS, apt, auto, car, dog, palm, scooter, tree } from '../props.js';
+import { PROPS, apt, auto, car, palm, scooter, tree } from '../props.js';
 
 /** Hazy towers around the neighbourhood (one draw call, no colliders: far outside the bounds). */
 function skyline() {
@@ -143,7 +143,9 @@ function buildStreet() {
   standing(4, 0, 21.5, 0, -1, {
     noBadge: 1,
     sh: 0xf5f5f5,
-  }).noHit = 1; // street vendors are never hittable (AGENTS.md)
+    habit: 'cook',
+    noHit: 1, // street vendors are never hittable (AGENTS.md)
+  });
   PROPS.cart(
     13,
     20.6,
@@ -165,7 +167,9 @@ function buildStreet() {
   );
   standing(13, 0, 21.5, 0, -1, {
     noBadge: 1,
-  }).noHit = 1;
+    habit: 'cook',
+    noHit: 1,
+  });
   PROPS.bin(-3, 20.1);
   PROPS.bin(-2.4, 20.1, 0x1d4ed8);
   PROPS.bin(8, 35.9);
@@ -182,7 +186,6 @@ function buildStreet() {
   // (the bus stop moved to the junction: zones/junction.js)
   PROPS.cycle(1.5, 35.7);
   PROPS.cycle(2.3, 35.7);
-  PROPS.cow(18, 0.26, 28);
   for (const [x, z] of [
     [-10, 26.4],
     [15, 29.6],
@@ -197,7 +200,6 @@ function buildStreet() {
     PROPS.disc(x, z, 0.9, 0x3a3530);
   for (let i = 0; i < 4; i++) bc(-6.6 + i * 0.5, 0.22, 36.2, 0.4, 0.44, 0.4, 0xe23b3b);
   bc(-4.5, 0.3, 36.2, 0.35, 0.6, 0.35, 0x6ec6ff, 'g');
-  dog(-6.4, 21.9);
   // chai tapri
   const tx = -9,
     tz = 21.4;
@@ -222,11 +224,15 @@ function buildStreet() {
   standing(tx, 0, tz + 0.95, 0, -1, {
     noBadge: 1,
     sh: 0xf8fafc,
-  }).noHit = 1;
+    habit: 'cook',
+    noHit: 1,
+  });
   tag('Chaiwala Bhaiya', tx, 2.05 + 0.55, tz + 0.95);
   standing(tx - 1.35, 0, tz - 1.25, 1, 0, {
-    cig: 1,
-  }).noHit = 1;
+    held: 'cig',
+    habit: 'talk',
+    noHit: 1,
+  });
   npc('Rohit', tx - 1.35, 0, tz - 1.25, TALK.Rohit);
   {
     const hp = handAt(tx - 1.35, 0, tz - 1.25, 1, 0, 0.19, 0.84);
@@ -241,8 +247,10 @@ function buildStreet() {
     });
   }
   standing(tx + 1.35, 0, tz - 1.25, -1, 0, {
-    chai: 1,
-  }).noHit = 1;
+    held: 'chai',
+    habit: 'talk',
+    noHit: 1,
+  });
   npc('Sneha', tx + 1.35, 0, tz - 1.25, TALK.Sneha);
   STEAMS.push(handAt(tx + 1.35, 0, tz - 1.25, -1, 0, 0.1, 0.92));
   STEAMS.push({

@@ -5,7 +5,7 @@ export const B = { l: [], b: [], g: [] }; // lit, unlit / glowing, glass
 export const LAMP_POSTS = [];
 /**
  * Axis-aligned box between two corners. Returns the entry [cx, cy, cz, w, h, d, colour]; style it:
- *   e.shape = 'round' | 'soft' | 'blob' | 'cyl'   e.rot = [rx, ry, rz]   e.kind = SURF.x   e.life = [px, pz, phase, sway]
+ *   e.shape = 'round' | 'soft' | 'blob' | 'cyl'   e.rot = [rx, ry, rz]   e.kind = SURF.x
  */
 export const box = (x0, y0, z0, x1, y1, z1, c, k = 'l') => {
   const e = [

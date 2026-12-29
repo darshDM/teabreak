@@ -2,9 +2,9 @@
 // so entity authors never import engine internals directly. Add to it in a `core` ticket only.
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { actorFrom, gait, makeBody, makeStars } from './actors.js';
+import { addActor, makeStars } from './actors.js';
 import { anchor, anchors } from './anchors.js';
-import { playClip, thud } from './audio.js';
+import { thud } from './audio.js';
 import { col, cols } from './builders.js';
 import { floorUnder, hitsS } from './collision.js';
 import { breakEntity, hurt } from './damage.js';
@@ -141,8 +141,6 @@ export const ctx = {
   /** particles: emit(x,y,z, vx,vy,vz, size, grow, life, alpha, shade, [r,g,b], gravity, floorY) */
   emit: (...a) => emit(...a),
   audio: {
-    /** play a clip url at a world position [x,y,z] */
-    clip: (url, pos, opts) => playClip(url, pos, opts),
     thud: (kind) => thud(kind),
     get ready() {
       return !!state.AC2;
@@ -167,23 +165,22 @@ export const ctx = {
     /**
      * Create an animated person (an actor) for a `person` entity. Core combat already handles
      * hit / knock-down / ragdoll for actors; the entity adds behaviour in update() and lines in onHit().
+     * Move them by changing a.x / a.z / a.yaw: the walk or run follows by itself. a.pose = 'beg' | 'flap' |
+     * 'cower' | null strikes a pose.
      * colors: { sh shirt, pa pants, sk skin, hr hair, longH? }   look: { wide, noBadge, bald, boss, tie }
      */
-    actor(self, { colors, look = {}, extra, hp = 2, at } = {}) {
+    actor(self, { colors, look = {}, hp = 2, at } = {}) {
       const a0 = at || self.at;
-      const parts = makeBody(colors, { ...look, extra });
-      const a = actorFrom(parts, a0.x, a0.y || 0, a0.z, a0.facing || 0, hp, colors, look);
+      const a = addActor({ x: a0.x, b: a0.y || 0, z: a0.z, yaw: a0.facing || 0, hp, colors, look });
       a.entity = self;
       makeStars(a);
       return a;
     },
-    /** play a reaction line from data/reactions.js (group like 'boss', id like 'b6') and return its text */
+    /** a reaction line from data/reactions.js (group like 'boss', id like 'b6'): show it with hud.pop */
     say: (actor, group, id) => say2(actor, group, id),
     get boss() {
       return BOSSA;
     },
     setBoss: (a) => setBoss(a),
-    /** walk / run pose: ph = stride phase (2π per two steps), k = 0 stand, 1 walk, 1.6 run */
-    gait: (actor, ph, k) => gait(actor, ph, k),
   },
 };

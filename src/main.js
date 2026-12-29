@@ -15,7 +15,6 @@ import { breakEntity, hurt } from './core/damage.js';
 import { debris, updDebris } from './core/debris.js';
 import { ENTITY_DEFS, INSTANCES, loadEntityDefs, spawn, spawnAll, updEntities } from './core/registry.js';
 import { renderScore, score } from './core/score.js';
-import { loadReact, loadVoices } from './core/audio.js';
 import { $ } from './core/dom.js';
 import { cam, renderer } from './core/engine.js';
 import { R, pick } from './core/math.js';
@@ -26,9 +25,8 @@ import { updCull } from './core/cull.js';
 import { castBullet } from './core/raycast.js';
 import { resize } from './core/resize.js';
 import { GUN, primary, reload, secondary, setWeapon, updWeapon } from './player/weapons.js';
-import { PEOPLE, clockMeshes, state } from './core/state.js';
+import { clockMeshes, state } from './core/state.js';
 import { spawnCleaner, updWet } from './legacy/cleaner.js';
-import { updMos } from './legacy/mosquito.js';
 import { updPlayer } from './player/hands.js';
 import { updItem } from './player/held.js';
 import { P, update } from './player/player.js';
@@ -61,7 +59,6 @@ function frame(t) {
   updEntities(ctx, dt);
   stepPhys(dt);
   updDebris(dt);
-  updMos(dt);
   updWet(dt);
   updAmb(dt);
   updLift(dt);
@@ -216,8 +213,6 @@ fontReady.then(() => {
       state.AC2 = new (window.AudioContext || window.webkitAudioContext)();
       state.AC2.resume && state.AC2.resume();
     } catch (_) {}
-    loadVoices();
-    loadReact();
     try {
       const el = document.documentElement;
       const p = el.requestFullscreen ? el.requestFullscreen() : null;
@@ -238,7 +233,6 @@ function exposeDebug() {
     P,
     attack,
     ACTORS,
-    PEOPLE,
     PROPLIST,
     get BOSSA() {
       return BOSSA;

@@ -25,6 +25,7 @@ import { HELD, buy } from './player/held.js';
 import { P, update } from './player/player.js';
 import { throwItem } from './player/throwing.js';
 import { placePop } from './ui/hud.js';
+import { updCull } from './core/cull.js';
 import { renderFrame } from './core/post.js';
 import { SURF, SurfaceMaterial } from './core/surface.js';
 import { updSky } from './world/sky.js';
@@ -99,6 +100,7 @@ function frame(t) {
   emitters(dt);
   stepParticles(dt);
   info();
+  updCull(dt);
   updSky(dt);
   renderFrame();
   requestAnimationFrame(frame);

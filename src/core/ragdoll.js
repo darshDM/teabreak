@@ -1,191 +1,154 @@
-// 11-box ragdoll with cone-twist joints, built in the actor's current pose.
+// Ragdoll: 11 boxes with cone-twist joints that take over from the pose the person is in, and drive
+// the same bones, so the body stays one smooth piece while it tumbles.
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
+import { getUp } from './actors.js';
 import { hitsS } from './collision.js';
-import { scene } from './engine.js';
-import { gb } from './mesh.js';
-import { clump } from './clump.js';
-import { SURF } from './surface.js';
-import { foreArm, headParts, shin, thigh, torsoParts, upperArm } from '../world/figure.js';
 import { PW, RAGS, impactSound, pmat, statics } from './physics.js';
+import { BONES } from '../world/figure.js';
 
-// ragdoll: 11 boxes + cone-twist joints, built in the actor's current pose
-const RD = [
-  ['pelvis', [0.2, 0.09, 0.12], [0, 0.93, 0], [0, 0.62, -0.02], 0],
-  ['chest', [0.22, 0.2, 0.12], [0, 1.23, 0], [0, 0.92, -0.05], 0],
-  ['head', [0.15, 0.15, 0.15], [0, 1.6, 0], [0, 1.3, -0.05], 0],
-  ['uL', [0.08, 0.2, 0.1], [-0.1, 0.62, 0], [-0.1, 0.58, 0.2], -1.5708],
-  ['uR', [0.08, 0.2, 0.1], [0.1, 0.62, 0], [0.1, 0.58, 0.2], -1.5708],
-  ['lL', [0.08, 0.21, 0.1], [-0.1, 0.21, 0], [-0.1, 0.27, 0.42], 0],
-  ['lR', [0.08, 0.21, 0.1], [0.1, 0.21, 0], [0.1, 0.27, 0.42], 0],
-  ['aL', [0.06, 0.15, 0.07], [-0.28, 1.25, 0], [-0.28, 0.95, -0.05], 0],
-  ['aR', [0.06, 0.15, 0.07], [0.28, 1.25, 0], [0.28, 0.95, -0.05], 0],
-  ['fL', [0.055, 0.15, 0.065], [-0.28, 0.95, 0], [-0.28, 0.8, 0.14], -1.5708],
-  ['fR', [0.055, 0.15, 0.065], [0.28, 0.95, 0], [0.28, 0.8, 0.14], -1.5708],
-];
-const JT = [
-  ['chest', 'head', [0, 0.2, 0], [0, -0.15, 0], 0.5, 0.4],
-  ['pelvis', 'chest', [0, 0.09, 0], [0, -0.2, 0], 0.35, 0.3],
-  ['pelvis', 'uL', [-0.1, -0.09, 0], [0, 0.2, 0], 1.7, 0.3],
-  ['pelvis', 'uR', [0.1, -0.09, 0], [0, 0.2, 0], 1.7, 0.3],
-  ['uL', 'lL', [0, -0.2, 0], [0, 0.21, 0], 1.7, 0.1],
-  ['uR', 'lR', [0, -0.2, 0], [0, 0.21, 0], 1.7, 0.1],
-  ['chest', 'aL', [-0.24, 0.16, 0], [0, 0.15, 0], 2.2, 0.6],
-  ['chest', 'aR', [0.24, 0.16, 0], [0, 0.15, 0], 2.2, 0.6],
-  ['aL', 'fL', [0, -0.15, 0], [0, 0.15, 0], 1.8, 0.2],
-  ['aR', 'fR', [0, -0.15, 0], [0, 0.15, 0], 1.8, 0.2],
-];
-function partMesh(n, c, o) {
-  const g = new THREE.Group();
-  scene.add(g);
-  const W = o.wide || 1;
-  const move = (parts, dy) => parts.map((p) => [p[0], p[1], p[2] + dy, ...p.slice(3)]);
-  if (n == 'pelvis')
-    clump(g, [
-      ['round', 0, 0, 0, 0.42 * W, 0.22, 0.25 * W, c.pa, SURF.FABRIC],
-      ['box', 0, 0.05, 0, 0.39 * W, 0.035, 0.24 * W, 0x2a2016],
-    ]);
-  else if (n == 'chest') {
-    clump(
-      g,
-      move(torsoParts(c, o), -0.06).filter((p) => p[2] > -0.24),
-    );
-    if (o.tie) gb(g, 0, 0.02, 0.152, 0.08, 0.38, 0.012, 0xb91c1c);
-  } else if (n == 'head') {
-    clump(g, headParts(c, o));
-    if (o.boss) {
-      gb(g, 0, -0.07, 0.152, 0.17, 0.035, 0.012, 0x1b1b1b);
-      gb(g, 0, 0.03, 0.155, 0.26, 0.05, 0.012, 0x111111);
-    }
-  } else if (n[0] == 'u') clump(g, thigh(c));
-  else if (n[0] == 'l') clump(g, shin(c));
-  else if (n[0] == 'a') clump(g, upperArm(c));
-  else clump(g, foreArm(c));
-  return g;
+const J = Object.fromEntries(BONES.map((b) => [b[0], b.slice(2)]));
+// body: [bone it drives, half size, centre in the bind pose, mass]
+const RD = {
+  pelvis: ['hips', [0.15, 0.09, 0.1], [0, 0.92, 0], 12],
+  chest: ['spine', [0.17, 0.19, 0.11], [0, 1.27, 0], 18],
+  head: ['head', [0.085, 0.13, 0.1], [0, 1.62, 0], 5],
+};
+for (const s of ['l', 'r']) {
+  const x = J['arm' + s][0],
+    lx = J['leg' + s][0];
+  RD['arm' + s] = ['arm' + s, [0.045, 0.14, 0.05], [x, 1.265, 0], 3];
+  RD['fore' + s] = ['elbow' + s, [0.038, 0.17, 0.045], [x, 0.955, 0], 2];
+  RD['thigh' + s] = ['leg' + s, [0.075, 0.2, 0.085], [lx, 0.69, 0], 8];
+  RD['shin' + s] = ['knee' + s, [0.055, 0.23, 0.07], [lx, 0.25, 0.01], 5];
 }
-function ragdoll(a, dx, dz, J, seat) {
-  if (!PW) return false;
-  const c = a.colors || {
-      sh: 0x3b82f6,
-      sk: 0xb57a4a,
-      hr: 0x161616,
-      pa: 0x2f3542,
-    },
-    o = a.look || {};
-  const qy = new CANNON.Quaternion();
-  qy.setFromAxisAngle(new CANNON.Vec3(0, 1, 0), a.yaw);
-  const bodies = {},
-    meshes = {};
-  const cy = Math.cos(a.yaw),
-    sy = Math.sin(a.yaw);
-  const pushBack = Math.min(3.2, J / 22),
-    up = seat ? 0.6 : 0.25;
-  for (const [n, he, ps, pseat, rx] of RD) {
-    const lp = seat ? pseat : ps,
-      rot = seat ? rx : 0;
-    const b = new CANNON.Body({
-      mass: {
-        pelvis: 12,
-        chest: 18,
-        head: 5,
-        uL: 8,
-        uR: 8,
-        lL: 5,
-        lR: 5,
-        aL: 3,
-        aR: 3,
-        fL: 2,
-        fR: 2,
-      }[n],
-      material: pmat('body'),
-    });
+// joint: [parent body, child body, bone whose origin is the joint, swing, twist]
+const JT = [
+  ['chest', 'head', 'head', 0.5, 0.4],
+  ['pelvis', 'chest', 'spine', 0.45, 0.3],
+];
+for (const s of ['l', 'r'])
+  JT.push(
+    ['pelvis', 'thigh' + s, 'leg' + s, 1.5, 0.3],
+    ['thigh' + s, 'shin' + s, 'knee' + s, 1.7, 0.1],
+    ['chest', 'arm' + s, 'arm' + s, 2.2, 0.6],
+    ['arm' + s, 'fore' + s, 'elbow' + s, 1.8, 0.2],
+  );
+const KICK = { head: 1.25, chest: 1, pelvis: 0.35 }; // how much of the blow each part takes
+const p = new THREE.Vector3(),
+  q = new THREE.Quaternion(),
+  up = new THREE.Vector3(),
+  inv = new THREE.Quaternion(),
+  o = new THREE.Vector3();
+
+/** Hand the person over to physics, flying along (dx, dz) with force F. */
+function ragdoll(a, dx, dz, F, seat) {
+  if (!PW || !a.on) return false;
+  const W = a.look.wide || 1,
+    k = a.size,
+    bodies = {},
+    push = Math.min(3.2, F / 22),
+    rise = seat ? 0.6 : 0.25;
+  a.root.updateMatrixWorld(true);
+  for (const n in RD) {
+    const [bone, he, c, mass] = RD[n],
+      B = a.bones[BONES.findIndex((b) => b[0] === bone)],
+      b = new CANNON.Body({ mass, material: pmat('body') });
     b.sleepSpeedLimit = 0.2;
     b.sleepTimeLimit = 0.8;
-    b.addShape(
-      new CANNON.Box(
-        new CANNON.Vec3(he[0] * (o.wide && (n == 'chest' || n == 'pelvis') ? o.wide : 1), he[1], he[2]),
-      ),
-    );
-    b.position.set(a.x + lp[0] * cy + lp[2] * sy, a.b + lp[1] + 0.02, a.z - lp[0] * sy + lp[2] * cy);
-    const qx = new CANNON.Quaternion();
-    qx.setFromAxisAngle(new CANNON.Vec3(1, 0, 0), rot);
-    b.quaternion = qy.mult(qx);
-    const f =
-      {
-        head: 1.25,
-        chest: 1,
-        pelvis: 0.35,
-      }[n] ?? (n[0] == 'a' || n[0] == 'f' ? 0.6 : 0.05);
-    b.velocity.set(dx * pushBack * f, up * (f > 0.3 ? 1 : 0.2), dz * pushBack * f);
+    const w = n === 'chest' || n === 'pelvis' ? W : 1;
+    b.addShape(new CANNON.Box(new CANNON.Vec3(he[0] * w * k, he[1] * k, he[2] * k)));
+    B.localToWorld(p.set(c[0] - J[bone][0], c[1] - J[bone][1], c[2] - J[bone][2]));
+    B.getWorldQuaternion(q);
+    b.position.set(p.x, p.y + 0.02, p.z);
+    b.quaternion.set(q.x, q.y, q.z, q.w);
+    const f = KICK[n] ?? (/^(arm|fore)/.test(n) ? 0.6 : 0.05);
+    b.velocity.set(dx * push * f, rise * (f > 0.3 ? 1 : 0.2), dz * push * f);
     b.angularDamping = 0.5;
     b.linearDamping = 0.02;
     b.addEventListener('collide', impactSound);
     PW.addBody(b);
     bodies[n] = b;
-    meshes[n] = partMesh(n, c, o);
   }
-  const cons = [];
-  for (const [A, Bn, pa, pb, ang, tw] of JT) {
-    const k = new CANNON.ConeTwistConstraint(bodies[A], bodies[Bn], {
-      pivotA: new CANNON.Vec3(...pa),
-      pivotB: new CANNON.Vec3(...pb),
+  const at = (n, bone) => new CANNON.Vec3(...[0, 1, 2].map((i) => (J[bone][i] - RD[n][2][i]) * k));
+  const cons = JT.map(([A, Bn, bone, angle, twistAngle]) => {
+    const c = new CANNON.ConeTwistConstraint(bodies[A], bodies[Bn], {
+      pivotA: at(A, bone),
+      pivotB: at(Bn, bone),
       axisA: new CANNON.Vec3(0, 1, 0),
       axisB: new CANNON.Vec3(0, 1, 0),
-      angle: ang,
-      twistAngle: tw,
+      angle,
+      twistAngle,
     });
-    k.collideConnected = false;
-    PW.addConstraint(k);
-    cons.push(k);
-  }
+    c.collideConnected = false;
+    PW.addConstraint(c);
+    return c;
+  });
   statics(a.x, a.b, a.z);
-  a.root.visible = false;
   a.st = 'rag';
   a.t = 0;
-  const rg = {
-    a,
-    bodies,
-    meshes,
-    cons,
-    t: 0,
-  };
-  a.rag = rg;
-  RAGS.push(rg);
+  a.seat = a.pose = null;
+  if (a.stars) a.stars.visible = false;
+  if (a.item) a.item.visible = false;
+  a.rag = { a, bodies, cons, t: 0 };
+  RAGS.push(a.rag);
   return true;
+}
+/** Copy the physics bodies onto the bones. */
+function follow(rg) {
+  const a = rg.a,
+    P = rg.bodies.pelvis;
+  a.x = a.px = P.position.x;
+  a.z = a.pz = P.position.z;
+  apply(rg);
+}
+function apply({ a, bodies }) {
+  a.root.position.set(a.x, a.b, a.z);
+  a.root.rotation.y = a.face;
+  a.body.rotation.x = 0;
+  const world = {},
+    base = a.root.quaternion.clone();
+  for (const n in RD) {
+    const [bone, , c] = RD[n],
+      b = bodies[n];
+    world[bone] = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
+    const B = a.bones[BONES.findIndex((r) => r[0] === bone)],
+      par = BONES.find((r) => r[0] === bone)[1];
+    if (n === 'pelvis') {
+      o.set(J.hips[0] - c[0], J.hips[1] - c[1], J.hips[2] - c[2])
+        .multiplyScalar(a.size)
+        .applyQuaternion(world.hips);
+      p.set(b.position.x, b.position.y, b.position.z).add(o).sub(a.root.position);
+      B.position.copy(p.applyQuaternion(inv.copy(base).invert()).divideScalar(a.size));
+    }
+    B.quaternion.copy(world[bone]).premultiply(inv.copy(par ? world[par] : base).invert());
+  }
 }
 function endRag(rg) {
   const a = rg.a,
-    pv = rg.bodies.pelvis.position,
-    ch = rg.bodies.chest;
-  const up = ch.quaternion.vmult(new CANNON.Vec3(0, 1, 0)),
-    fw = ch.quaternion.vmult(new CANNON.Vec3(0, 0, 1));
-  let hx = up.x,
-    hz = up.z;
-  const hl = Math.hypot(hx, hz) || 1;
-  hx /= hl;
-  hz /= hl;
-  const back = fw.y > 0;
-  a.yaw = back ? Math.atan2(-hx, -hz) : Math.atan2(hx, hz);
-  a.upSign = back ? -1 : 1;
-  a.x = pv.x - hx * 0.9;
-  a.z = pv.z - hz * 0.9;
+    P = rg.bodies.pelvis.position,
+    c = rg.bodies.chest.quaternion;
+  q.set(c.x, c.y, c.z, c.w);
+  up.set(0, 1, 0).applyQuaternion(q);
+  const back = p.set(0, 0, 1).applyQuaternion(q).y > 0, // lying on their back: sit up facing the feet
+    l = Math.hypot(up.x, up.z) || 1,
+    hx = up.x / l,
+    hz = up.z / l;
+  a.yaw = a.face = back ? Math.atan2(-hx, -hz) : Math.atan2(hx, hz);
+  a.x = P.x - hx * 0.25;
+  a.z = P.z - hz * 0.25;
   if (hitsS(a.x, a.z, a.b)) {
-    a.x = pv.x;
-    a.z = pv.z;
+    a.x = P.x;
+    a.z = P.z;
   }
-  for (const n in rg.bodies) {
-    PW.removeBody(rg.bodies[n]);
-    scene.remove(rg.meshes[n]);
-    rg.meshes[n].traverse((m) => m.isInstancedMesh && (m.geometry.dispose(), m.dispose()));
-  }
+  a.px = a.x;
+  a.pz = a.z;
+  apply(rg);
+  for (const n in rg.bodies) PW.removeBody(rg.bodies[n]);
   for (const k of rg.cons) PW.removeConstraint(k);
   RAGS.splice(RAGS.indexOf(rg), 1);
   a.rag = null;
-  a.root.visible = true;
-  a.st = 'up';
-  a.t = 0;
-  a.body.rotation.x = 1.5 * a.upSign;
-  a.vx = a.vz = 0;
+  getUp(a);
 }
 
-export { endRag, ragdoll };
+export { endRag, follow, ragdoll };

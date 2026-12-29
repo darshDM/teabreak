@@ -1,5 +1,4 @@
 // The player: movement, collision, floors, sitting at your desk, context actions.
-import { say } from '../core/audio.js';
 import { surf } from '../core/builders.js';
 import { hitsS, lastHitCol, topUnder } from '../core/collision.js';
 import { strikePerson } from '../core/combat.js';
@@ -60,7 +59,8 @@ function groundAt(x, z, y) {
 /** The person in the way of a step to (x, z), if any. You can always walk away from someone. */
 function personAt(x, z, y) {
   for (const a of ACTORS) {
-    if (a.st == 'down' || a.st == 'up' || a.st == 'rag' || Math.abs(a.b - y) > 1) continue;
+    if (a.st == 'down' || a.st == 'up' || a.st == 'rag' || a.ride || a.seat || Math.abs(a.b - y) > 1)
+      continue;
     const d = (x - a.x) ** 2 + (z - a.z) ** 2;
     if (d < 0.3 && d < (P.x - a.x) ** 2 + (P.z - a.z) ** 2) return a;
   }
@@ -83,7 +83,7 @@ function bump(who, dx, dz) {
     return true;
   }
   bumpT = 0.5;
-  if (P.speed > 6.5 && !who.noHit && !(who.rec && who.rec.noHit)) {
+  if (P.speed > 6.5 && !who.noHit) {
     strikePerson(who, 'bump');
     P.shake = 0.05;
   } else {
@@ -224,7 +224,7 @@ function options() {
   if (atT && !options.greeted && performance.now() - (options.gt || 0) > 20000) {
     options.greeted = 1;
     options.gt = performance.now();
-    say('Haan saab, kya doon? Chai ya sutta?', 'Bhaiya');
+    toast('Bhaiya: "Haan saab, kya doon? Chai ya sutta?"');
   }
   if (!atT) options.greeted = 0;
   if (atT) {

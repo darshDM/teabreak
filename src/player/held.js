@@ -1,5 +1,4 @@
 // Chai glass and cigarette held in hand: buying, sipping, smoking.
-import { say } from '../core/audio.js';
 import { $ } from '../core/dom.js';
 import { cam } from '../core/engine.js';
 import { R } from '../core/math.js';
@@ -40,7 +39,6 @@ function buy(type) {
   (type == 'chai' ? chaiG : cigG).visible = true;
   const bl = type == 'chai' ? 'Garam garam cutting, saab!' : 'Ek sutta, ready. Maachis yeh rahi.';
   toast('Bhaiya: "' + bl + '"');
-  say(bl, 'Bhaiya');
 }
 function exhale(a) {
   const n = Math.min(30, (6 + a * 16) | 0);

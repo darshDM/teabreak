@@ -1,43 +1,35 @@
 // Walkers on the footpaths and traffic on the road.
 import * as THREE from 'three';
-import { actorFrom, gait, makeBody } from '../core/actors.js';
+import { addActor } from '../core/actors.js';
 import { horn } from '../core/audio.js';
 import { scene } from '../core/engine.js';
 import { R, pick } from '../core/math.js';
-import { gb, gr } from '../core/mesh.js';
-import { SURF } from '../core/surface.js';
 import { P } from '../player/player.js';
 import { clump } from '../core/clump.js';
 import { pop, toast } from '../ui/hud.js';
 import { autoModel, carModel, scooterModel, wheelParts } from './vehicles.js';
-import { HR, PA, SH, SK } from './palette.js';
+import { clothes } from './people.js';
 
 // ---------- street life: walkers + traffic (add more entries to WALK / CARS) ----------
 const LIFE = [];
 
 function walker(o) {
-  const c = {
-    sk: pick(SK),
-    sh: o.sh ?? pick(SH),
-    pa: pick(PA),
-    hr: pick(HR),
-    longH: R() < 0.3,
-  };
-  const P2 = makeBody(c, {
-    noBadge: R() < 0.5,
+  const c = clothes(o);
+  if (o.bag) c.bag = o.bag;
+  const a = addActor({
+    x: o.x,
+    z: o.z,
+    yaw: (o.dir * Math.PI) / 2,
+    colors: c,
+    look: { noBadge: R() < 0.6, bag: o.bag, habit: R() < 0.4 ? 'phone' : null },
   });
-  if (o.bag) gr(P2.body, 0, 1.15, -0.2, 0.36, 0.45, 0.18, o.bag, SURF.FABRIC);
-  if (R() < 0.4) {
-    gb(P2.elbows[1], 0, -0.3, 0.06, 0.08, 0.14, 0.02, 0x111111);
-  }
-  const a = actorFrom(P2, o.x, 0, o.z, o.dir > 0 ? Math.PI / 2 : -Math.PI / 2, 2, c, {});
   Object.assign(a, {
     kind: 'walk',
     dir: o.dir,
-    sp: o.sp || 1.55,
+    sp: (o.sp || 1.3) * (0.88 + R() * 0.24),
     x0: o.x0,
     x1: o.x1,
-    ph: R() * 6,
+    lane: o.z,
   });
   LIFE.push(a);
 }
@@ -46,8 +38,7 @@ function vehicle(o) {
     body = new THREE.Group(); // leans when braking; the wheels stay on the road
   scene.add(g);
   g.add(body);
-  const r = { sh: pick(SH), pa: pick(PA), sk: pick(SK), hr: pick(HR), helmet: o.helmet || 0xe23b3b },
-    m = o.t == 'auto' ? autoModel(r) : o.t == 'car' ? carModel(o.c) : scooterModel(o.c, r);
+  const m = o.t == 'auto' ? autoModel() : o.t == 'car' ? carModel(o.c) : scooterModel(o.c);
   clump(body, m.parts);
   const wheels = m.wheels.map(([x, y, z, rad, w]) => {
     const h = new THREE.Group();
@@ -56,6 +47,19 @@ function vehicle(o) {
     g.add(h);
     return { h, rad };
   });
+  if (m.rider) {
+    const a = addActor({
+      x: o.x,
+      z: o.z,
+      colors: { ...clothes(), cap: o.helmet || 0xe23b3b },
+      look: { noBadge: 1, helmet: o.t == 'bike', kurta: 0 },
+    });
+    a.mount = body;
+    a.root.position.set(m.rider.x, 0, 0);
+    a.root.rotation.y = Math.PI / 2;
+    a.ride = m.rider;
+    g.rider = a;
+  }
   LIFE.push({
     g,
     body,
@@ -101,13 +105,7 @@ function updLife(dt, t) {
         a.x = a.x0;
         a.dir = 1;
       }
-      // stride length grows with speed, so feet don't skate
-      const run = a.v > 2.6;
-      a.ph += (dt * a.v * Math.PI * 2) / (run ? 2.3 : 1.45);
-      gait(a, a.ph, Math.min(1.7, run ? 1.1 + a.v * 0.12 : a.v / 1.4));
-      const face = a.dir > 0 ? Math.PI / 2 : -Math.PI / 2,
-        d = Math.atan2(Math.sin(face - a.yaw), Math.cos(face - a.yaw));
-      a.yaw += d * Math.min(1, dt * 8);
+      a.yaw = (a.dir * Math.PI) / 2;
     } else {
       // look ahead: the player on the road or a slower vehicle in this lane
       let want = a.sp,
@@ -150,10 +148,12 @@ function updLife(dt, t) {
       for (const w of a.wheels) w.h.rotation.z -= (a.v * dt) / w.rad;
       a.g.position.set(a.x, 0, a.z);
       a.g.rotation.y = a.dir > 0 ? 0 : Math.PI;
+      if (a.g.rider) {
+        a.g.rider.x = a.x;
+        a.g.rider.z = a.z;
+      }
     }
   }
 }
-
-// ---------- recorded voice clips (Hindi neural voices, pre-generated) + horn ----------
 
 export { LIFE, scare, updLife, vehicle, walker };

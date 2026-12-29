@@ -70,7 +70,7 @@ function flushScreens() {
 }
 // Static boxes are drawn as instanced meshes, one per 32 m chunk and material, each with real bounds
 // so the renderer skips chunks behind the camera (phones!). Old code still addresses a box by its
-// global index in B.l / B.b / B.g (props, people): IM.l etc. are proxies that map index -> chunk.
+// global index in B.l / B.b / B.g (props): IM.l etc. are proxies that map index -> chunk.
 const CHUNK = 32;
 class ChunkedInstances {
   constructor() {
@@ -140,7 +140,7 @@ function flushInstances() {
     for (const [key, list] of buckets) {
       const [mat, shape] = key.split('|');
       const im = instances(SHAPES[shape], mats[mat === 'l' && shape !== 'box' ? 'ls' : mat], list.length);
-      const { aKind, aLife } = im.geometry.attributes;
+      const { aKind } = im.geometry.attributes;
       bb.makeEmpty();
       list.forEach((i, j) => {
         const e = a[i];
@@ -153,7 +153,6 @@ function flushInstances() {
         TC.setHex(e[6]);
         im.setColorAt(j, TC);
         aKind.setX(j, e.kind ?? surfaceFor(e[6], e[3], e[4], e[5]));
-        if (e.life) aLife.setXYZW(j, ...e.life);
         const r = e.rot ? Sv.length() / 2 : 0;
         bb.expandByPoint(v0.set(e[0] - (r || e[3] / 2), e[1] - (r || e[4] / 2), e[2] - (r || e[5] / 2)));
         bb.expandByPoint(v0.set(e[0] + (r || e[3] / 2), e[1] + (r || e[4] / 2), e[2] + (r || e[5] / 2)));
@@ -166,7 +165,7 @@ function flushInstances() {
       const at = key.split('|')[2];
       if (shape !== 'box') {
         const lo = new THREE.BufferGeometry().copy(FAR_SHAPE[shape]);
-        for (const k of ['aKind', 'aLife']) lo.setAttribute(k, im.geometry.attributes[k]);
+        lo.setAttribute('aKind', im.geometry.attributes.aKind);
         lo.boundingSphere = im.geometry.boundingSphere;
         LODS.push({ im, hi: im.geometry, lo, box: bb.clone(), indoor: at[0] === 'f' && at !== 'far' });
       }

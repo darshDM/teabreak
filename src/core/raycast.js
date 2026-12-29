@@ -3,15 +3,14 @@ import { B } from './batch.js';
 import { PROPLIST } from './builders.js';
 import { DYN, RAGS } from './physics.js';
 import { pickEntity } from './registry.js';
-import { ACTORS, PEOPLE } from './state.js';
+import { ACTORS } from './state.js';
 import { LIFE } from '../world/street-life.js';
 
-let owner = null; // index in B.l / B.g -> the prop or person it belongs to
+let owner = null; // index in B.l / B.g -> the prop it belongs to
 function owners() {
   owner = { l: new Map(), g: new Map(), b: new Map() };
   for (const r of PROPLIST)
     for (const k of ['l', 'g', 'b']) for (let i = r[k + '0']; i < r[k + '1']; i++) owner[k].set(i, r);
-  for (const r of PEOPLE) for (let i = r.i0; i < r.i1; i++) owner.l.set(i, r);
 }
 let axis = 0;
 /** Distance along the ray to an axis-aligned box, or Infinity. Sets `axis` to the face that was hit. */
@@ -52,7 +51,7 @@ const BODY = [
   [0.55, 0.24],
   [0.2, 0.22],
 ];
-/** Nearest standing person on the ray: { t, who } (an actor or a PEOPLE record). */
+/** Nearest standing person on the ray: { t, who }. */
 export function rayPerson(o, d, far) {
   let t = far,
     who = null;
@@ -66,14 +65,14 @@ export function rayPerson(o, d, far) {
       }
     }
   };
-  for (const a of ACTORS) if (a.st === 'ok' || a.st === 'hit') test(a.x, a.b, a.z, false, a);
-  for (const r of PEOPLE) if (!r.actor) test(r.x, r.b, r.z, r.seat, r);
+  for (const a of ACTORS)
+    if (a.on && !a.ride && (a.st === 'ok' || a.st === 'hit')) test(a.x, a.b, a.z, a.seat, a);
   return who ? { t, who } : null;
 }
 /**
  * First thing hit by the ray from o along unit d.
  * Returns { type, t, point, normal, color?, target?, glass: [panes passed through] } or null.
- * type: 'wall' | 'animal' | 'prop' | 'dyn' | 'person' | 'rag' | 'vehicle' | 'entity'
+ * type: 'wall' | 'prop' | 'dyn' | 'person' | 'rag' | 'vehicle' | 'entity'
  */
 export function castBullet(o, d, far = 140, vec) {
   if (!owner) owners();
@@ -92,8 +91,7 @@ export function castBullet(o, d, far = 140, vec) {
       const t = slab(o, d, e[0] - hx, e[1] - hy, e[2] - hz, e[0] + hx, e[1] + hy, e[2] + hz);
       if (t >= best.t) continue;
       const own = owner[k].get(i);
-      if (own && own.seat !== undefined) continue; // people are tested as capsules below
-      take(e.animal ? 'animal' : own ? 'prop' : 'wall', t, { color: e[6], target: own });
+      take(own ? 'prop' : 'wall', t, { color: e[6], target: own });
     }
   for (const a of LIFE)
     if (a.kind === 'car') {

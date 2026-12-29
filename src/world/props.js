@@ -455,35 +455,6 @@ const PROPS = {
     bc(x, 0.95, z - 0.38, 0.5, 0.04, 0.04, 0x555555);
     col(x - 0.2, x + 0.2, 0, 1, z - 0.7, z + 0.7);
   },
-  cow: (x, y, z) => {
-    const from = B.l.length,
-      W2 = 0xf2efe8,
-      S = { kind: SURF.FABRIC },
-      hd = { ...S, life: [x + 0.6, z, 1.3, 2] };
-    shaped('round', x, y + 0.36, z, 1.6, 0.66, 0.76, W2, S);
-    shaped('round', x - 0.1, y + 0.6, z, 0.9, 0.24, 0.5, W2, S);
-    shaped('round', x + 0.66, y + 0.62, z, 0.5, 0.42, 0.36, W2, { ...S, rot: [0, 0, 0.5] });
-    shaped('round', x + 0.98, y + 0.8, z, 0.5, 0.32, 0.32, W2, hd);
-    shaped('round', x + 1.2, y + 0.72, z, 0.2, 0.22, 0.28, 0xd9a99a, hd);
-    for (const s of [-1, 1]) {
-      shaped('round', x + 0.86, y + 1.02, z + s * 0.14, 0.05, 0.22, 0.05, 0xcfc4b0, {
-        ...hd,
-        kind: SURF.CERAMIC,
-      });
-      shaped('round', x + 0.82, y + 0.84, z + s * 0.24, 0.08, 0.1, 0.2, 0xd8cdbd, hd);
-      shaped('round', x + 1.06, y + 0.86, z + s * 0.15, 0.05, 0.05, 0.03, 0x111111, {
-        ...hd,
-        kind: SURF.CERAMIC,
-      });
-      shaped('round', x + 0.35, y + 0.1, z + s * 0.36, 0.6, 0.17, 0.17, W2, S);
-      shaped('round', x - 0.45, y + 0.12, z + s * 0.34, 0.62, 0.22, 0.2, W2, S);
-    }
-    shaped('round', x - 0.25, y + 0.45, z + 0.34, 0.6, 0.38, 0.12, 0x8a6a4a, S);
-    shaped('round', x + 0.2, y + 0.5, z - 0.34, 0.4, 0.3, 0.12, 0x8a6a4a, S);
-    shaped('round', x - 0.82, y + 0.4, z, 0.06, 0.55, 0.06, W2, S);
-    for (let i = from; i < B.l.length; i++) B.l[i].animal = 1;
-    col(x - 0.8, x + 1.2, y, y + 1, z - 0.4, z + 0.4);
-  },
   busStop: (x, z) => {
     for (const sx of [-1.8, 1.8]) bc(x + sx, 1.25, z + 0.6, 0.1, 2.5, 0.1, 0x6b7078);
     bc(x, 2.55, z, 4, 0.1, 1.6, 0x2f7fbf);
@@ -552,25 +523,4 @@ const PROPS = {
     col(x - 0.1, x + 0.1, 0, h, z - 0.1, z + 0.1);
   },
 };
-function dog(x, z) {
-  const from = B.l.length,
-    B2 = 0xb5793e,
-    S = { kind: SURF.FABRIC },
-    hd = { ...S, life: [x + 0.25, z, 4.1, 2] };
-  shaped('round', x, 0.2, z, 0.72, 0.3, 0.32, B2, S);
-  shaped('round', x + 0.26, 0.27, z, 0.24, 0.26, 0.24, B2, S);
-  shaped('round', x + 0.44, 0.34, z, 0.25, 0.22, 0.23, B2, hd);
-  shaped('round', x + 0.58, 0.3, z, 0.17, 0.11, 0.12, 0xc89058, hd);
-  shaped('round', x + 0.665, 0.33, z, 0.04, 0.04, 0.05, 0x1a1410, hd);
-  for (const s of [-1, 1]) {
-    shaped('round', x + 0.38, 0.45, z + s * 0.08, 0.05, 0.13, 0.08, 0x8a5a2b, hd);
-    shaped('round', x + 0.54, 0.38, z + s * 0.07, 0.03, 0.03, 0.03, 0x111111, { ...hd, kind: SURF.CERAMIC });
-    shaped('round', x + 0.32, 0.06, z + s * 0.12, 0.34, 0.09, 0.09, B2, S);
-    shaped('round', x - 0.25, 0.09, z + s * 0.15, 0.32, 0.16, 0.12, B2, S);
-  }
-  shaped('round', x - 0.43, 0.14, z + 0.08, 0.3, 0.07, 0.07, B2, { ...S, life: [x - 0.3, z, 0.7, 2] });
-  for (let i = from; i < B.l.length; i++) B.l[i].animal = 1;
-  col(x - 0.4, x + 0.6, 0, 0.4, z - 0.2, z + 0.2);
-}
-
-export { PROPS, apt, auto, car, dog, palm, plant, scooter, tree };
+export { PROPS, apt, auto, car, palm, plant, scooter, tree };

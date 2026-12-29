@@ -1,6 +1,6 @@
 // What is in your right hand: fists or the pistol, plus the chai / cigarette as things to throw.
 // The pistol is hitscan (core/raycast.js). Slapstick rules still hold: no blood, people fly, see stars
-// and get back up, and nobody on the never-hittable list (vendors, tapri gang, animals) can be hit.
+// and get back up, and nobody on the never-hittable list (vendors, tapri gang) can be hit.
 import * as THREE from 'three';
 import { clump } from '../core/clump.js';
 import { attack, strikePerson } from '../core/combat.js';
@@ -350,7 +350,7 @@ function assist(o, d) {
         .addScaledVector(up, Math.sin(a) * r)
         .normalize();
     const p = rayPerson(o, e.toArray(), 45);
-    if (p && !(p.who.noHit || (p.who.rec && p.who.rec.noHit)) && e.dot(d) > bc) {
+    if (p && !p.who.noHit && e.dot(d) > bc) {
       bc = e.dot(d);
       best = e;
     }
@@ -430,9 +430,6 @@ function impact(h, d) {
       sfx.burst(at, { sec: 0.09, freq: 1500, type: 'bandpass', gain: 0.35 });
       relieve(0.05, 200);
       break;
-    case 'animal':
-      toast('Janwar pe goli nahi, yaar. Paap lagega.');
-      break;
     case 'prop':
     case 'dyn':
       puff(p, n, h.color);
@@ -478,7 +475,7 @@ function impact(h, d) {
     }
     case 'person': {
       const w = h.target;
-      if (w.noHit || (w.rec && w.rec.noHit)) {
+      if (w.noHit) {
         toast('Tapri aur thele waalon pe goli nahi, bhai.');
         break;
       }

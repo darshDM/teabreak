@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { cam, scene } from './engine.js';
 import { INSTANCES } from './registry.js';
 import { Q } from './gfx.js';
+import { present } from './actors.js';
 import { ACTORS } from './state.js';
 import { P } from '../player/player.js';
 import { FLOOR_CHUNKS, LODS } from '../world/build.js';
@@ -54,7 +55,9 @@ export function updCull(dt) {
   const near = Q.detail ? 26 : 16;
   for (const l of LODS)
     l.im.geometry = l.box.distanceToPoint(c) > near || (l.indoor && !inside) ? l.lo : l.hi;
-  for (const a of ACTORS) show(a.root, a.st === 'rag' || seen(a.x, a.b, a.z, 1.1));
+  const fine = Q.detail ? 11 : 6;
+  for (const a of ACTORS)
+    present(a, a.st === 'rag' || seen(a.x, a.b, a.z, 0.95), Math.hypot(a.x - c.x, a.z - c.z) < fine);
   for (const f of FLOOR_CHUNKS) {
     const d = Math.abs(f.floor - floor);
     show(f.im, !inside || onStairs || d === 0 || (d === 1 && f.solid)); // d 1: the slab above you

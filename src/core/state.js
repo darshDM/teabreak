@@ -4,7 +4,6 @@ const LIFTDOORS = [];
 const NPCS = [],
   SMOKERS = [],
   STEAMS = [],
-  PEOPLE = [],
   ACTORS = [],
   IM = {};
 let clockMeshes = [];
@@ -24,4 +23,4 @@ export const state = {
   atkCool: 0,
 };
 
-export { ACTORS, IM, LIFTDOORS, NPCS, PEOPLE, SMOKERS, STEAMS, clockMeshes };
+export { ACTORS, IM, LIFTDOORS, NPCS, SMOKERS, STEAMS, clockMeshes };

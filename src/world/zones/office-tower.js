@@ -532,19 +532,30 @@ function buildOffices() {
         sh: 0x23395d,
         pa: 0x23395d,
         noBadge: 1,
+        cap: 1,
+        habit: 'back',
+        half: 1,
+        tee: 0,
+        fem: 0,
       });
       bc(-3.4, 0.25, 9.4, 0.35, 0.5, 0.35, 0x6b4a2f);
+      // food delivery: the big red bag is on their back (part of the figure)
       standing(2.4, 0, 6.2, -1, 0, {
         noBadge: 1,
         sh: 0xe23b3b,
+        colors: { bag: 0xc62828, cap: 0xc62828, longH: false },
+        bag: 1,
+        bigBag: 1,
+        cap: 1,
+        tee: 1,
+        habit: 'phone',
       });
-      bc(2.67, 1.25, 6.2, 0.32, 0.5, 0.5, 0xe23b3b);
       bc(10.88, 1.4, 1, 0.06, 0.3, 0.22, 0x2a2a2a);
       bc(10.85, 1.45, 1, 0.01, 0.08, 0.12, 0x39d353, 'b');
       plant(-2.9, b, 9.3);
       plant(2.9, b, 9.3);
       standing(-5, b, 6.5, 1, 0, {
-        chai: 1,
+        held: 'chai',
       });
       standing(-4, b, 6.5, -1, 0);
       standing(9.9, 0, 5.3, 1, 0);
@@ -661,7 +672,7 @@ function buildOffices() {
       standing(0, b, 6.5, 0, 1);
       standing(-0.95, b, 7.4, 1, 0);
       standing(0.95, b, 7.4, -1, 0, {
-        chai: 1,
+        held: 'chai',
       });
     } else if (k == 3) {
       bc(0, b + 0.76, 6.4, 2.7, 0.06, 1.5, 0x1f7a4d);
@@ -688,20 +699,20 @@ function buildOffices() {
     // water cooler: the water-cooler entity at office.f<k>.pantry.cooler
     if (k == 2) {
       standing(4.4, b, 6.4, 1, 0, {
-        chai: 1,
+        held: 'chai',
       });
       npc('Vikram', 4.4, b, 6.4, TALK.Vikram);
       STEAMS.push(handAt(4.4, b, 6.4, 1, 0, 0.1, 0.92));
       standing(5.5, b, 6.4, -1, 0, {
-        cig: 0,
+        habit: 'talk',
       });
       npc('Pooja', 5.5, b, 6.4, TALK.Pooja);
     } else {
       standing(4.4, b, 6.4, 1, 0, {
-        chai: 1,
+        held: 'chai',
       });
       standing(5.5, b, 6.4, -1, 0, {
-        chai: R() < 0.5,
+        held: R() < 0.5 ? 'chai' : null,
       });
       standing(5, b, 7.2, 0, -1);
     }

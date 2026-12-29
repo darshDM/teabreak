@@ -1,8 +1,7 @@
-// Ambient sound: office chatter, typing, phones; traffic, horns, crows, vendor calls.
-import { panAt, playClip, updListener } from '../core/audio.js';
+// Ambient sound: room tone, typing, phones; traffic, horns, crows.
+import { panAt, updListener } from '../core/audio.js';
 import { R, pick } from '../core/math.js';
-import { PEOPLE, state } from '../core/state.js';
-import { RX } from '../data/reactions.js';
+import { ACTORS, state } from '../core/state.js';
 import { HELD } from '../player/held.js';
 import { P } from '../player/player.js';
 import { inCar } from './lift.js';
@@ -11,12 +10,10 @@ import { H } from './palette.js';
 // ambience
 let AMB = null,
   ambT = {
-    chat: 3,
     type: 1,
     phone: 25,
     horn: 8,
     crow: 12,
-    vend: 10,
     own: 0,
   };
 function noiseBuf() {
@@ -167,31 +164,15 @@ function updAmb(dt) {
   for (const k in ambT) ambT[k] -= dt;
   const lv = Math.round(P.y / H);
   const nearPeople = () =>
-    PEOPLE.filter(
+    ACTORS.filter(
       (r) =>
-        !r.actor &&
+        r.seat &&
         Math.round(r.b / H) == lv &&
         Math.abs(r.x) < 15 &&
         Math.abs(r.z) < 10 &&
         Math.hypot(r.x - P.x, r.z - P.z) < 14,
     );
   if (inB) {
-    if (ambT.chat < 0) {
-      ambT.chat = (P.sit ? 2.2 : 3.2) + R() * 4;
-      const L2 = nearPeople();
-      if (L2.length) {
-        const r = pick(L2),
-          ids = Object.keys(RX.amb),
-          e = RX.amb[pick(ids)];
-        playClip(e.m || e.f, [r.x, r.b + 1.3, r.z], {
-          gain: 0.55,
-          ref: 1.2,
-          roll: 1.2,
-          lp: 3200,
-          rate: 0.95 + R() * 0.1,
-        });
-      }
-    }
     if (ambT.type < 0) {
       ambT.type = 0.8 + R() * 2;
       const L2 = nearPeople();
@@ -221,23 +202,6 @@ function updAmb(dt) {
     if (ambT.crow < 0) {
       ambT.crow = 14 + R() * 18;
       crow([P.x + (R() - 0.5) * 40, 14 + R() * 6, P.z + (R() - 0.5) * 40]);
-    }
-    if (ambT.vend < 0) {
-      ambT.vend = 13 + R() * 14;
-      const V2 = [
-        [4, 21.5, 'v0'],
-        [13, 21.5, 'v1'],
-        [-9, 22.3, 'v2'],
-      ].filter((v) => Math.hypot(v[0] - P.x, v[1] - P.z) < 30);
-      if (V2.length) {
-        const v = pick(V2),
-          e = RX.vendor[v[2]];
-        playClip(e.m, [v[0], 1.6, v[1]], {
-          gain: 0.9,
-          ref: 2.5,
-          roll: 1,
-        });
-      }
     }
   }
 }

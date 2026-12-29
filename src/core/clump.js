@@ -12,7 +12,6 @@ export function instances(shape, material, n) {
   for (const k of ['position', 'normal', 'uv']) g.setAttribute(k, shape.attributes[k]);
   g.setIndex(shape.index);
   g.setAttribute('aKind', new THREE.InstancedBufferAttribute(new Float32Array(n), 1));
-  g.setAttribute('aLife', new THREE.InstancedBufferAttribute(new Float32Array(n * 4), 4));
   const im = new THREE.InstancedMesh(g, material, n);
   im.frustumCulled = true; // three r128 turns this off for instanced meshes; callers set real bounds
   return im;

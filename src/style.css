@@ -304,25 +304,6 @@ body {
   color: #b45309;
   margin-bottom: 2px;
 }
-#bub.talk #bn:after,
-#me.talk:after {
-  content: '';
-  display: inline-block;
-  width: 7px;
-  height: 7px;
-  margin-left: 6px;
-  border-radius: 50%;
-  background: #2fbf63;
-  animation: pul 0.6s infinite alternate;
-}
-@keyframes pul {
-  from {
-    opacity: 0.25;
-  }
-  to {
-    opacity: 1;
-  }
-}
 #bc {
   display: flex;
   flex-direction: column;

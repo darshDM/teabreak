@@ -17,7 +17,7 @@ const DEFS = {
   ASPHALT: [2, 2.2, 1, 1, 0.9, 0, 0.5, 1],
   PAVING: [3, 1.6, 1, 1, 0.82, 0, 0.5, 1],
   WOOD: [4, 1.1, 1, 0.6, 0.5, 0, 0.6, 2],
-  FABRIC: [5, 0.16, 0.8, 0.7, 0.95, 0, 0.1, 0],
+  FABRIC: [5, 0.09, 0.6, 0.35, 0.95, 0, 0.1, 0],
   METAL: [6, 0.6, 0.5, 0.25, 0.36, 0.75, 1, 2],
   PAINT: [7, 1, 0.12, 0.06, 0.22, 0.1, 1, 0],
   PLASTIC: [7, 0.25, 0.3, 0.3, 0.5, 0, 0.6, 0],
@@ -25,7 +25,7 @@ const DEFS = {
   LEAF: [9, 0.9, 1, 1, 0.8, 0, 0.2, 4],
   CARPET: [10, 1, 0.8, 0.8, 1, 0, 0, 0],
   TILE: [11, 1.2, 0.7, 0.5, 0.16, 0, 1, 0],
-  SKIN: [12, 0.35, 0.25, 0.25, 0.58, 0, 0.35, 0],
+  SKIN: [12, 0.35, 0.2, 0.05, 0.58, 0, 0.35, 0],
   HAIR: [13, 0.14, 0.8, 0.8, 0.55, 0, 0.4, 0],
   CEILING: [14, 1.2, 0.7, 0.4, 0.95, 0, 0, 0],
   RUBBER: [7, 0.2, 0.5, 0.6, 0.85, 0, 0.2, 0],
@@ -358,13 +358,15 @@ const VERT = /* glsl */ `
 #include <common>
 #include <shadowmap_pars_vertex>
 uniform float uTime;
-uniform float uKind, uBox, uMoving, uPanic;
-uniform vec3 uPanicPos;
+uniform float uKind, uBox, uMoving;
 const vec4 DA[${NAMES.length}] = vec4[${NAMES.length}](${table((d) => [d[0], 1 / d[1], d[2], d[3]])});
 const vec4 DB[${NAMES.length}] = vec4[${NAMES.length}](${table((d) => [d[4], d[5], d[6], d[7]])});
 #ifdef USE_INSTANCING
   attribute float aKind;
-  attribute vec4 aLife; // people: pivot x, pivot z, phase, sway (1 body, 2 head, 3 typing hand)
+#endif
+#ifdef USE_SKINNING // people: one mesh, the material kind and colour come with each vertex
+  attribute float aKind;
+  #include <skinning_pars_vertex>
 #endif
 uniform vec3 uColor;
 varying vec3 vCol, vW, vN, vT, vB;
@@ -375,6 +377,12 @@ void main(){
     mat4 M = modelMatrix * instanceMatrix;
     float kind = aKind;
     vCol = uColor * instanceColor;
+  #elif defined(USE_SKINNING)
+    #include <skinbase_vertex>
+    mat4 M = modelMatrix * bindMatrixInverse *
+      (boneMatX * skinWeight.x + boneMatY * skinWeight.y + boneMatZ * skinWeight.z + boneMatW * skinWeight.w) * bindMatrix;
+    float kind = aKind;
+    vCol = uColor * color;
   #else
     mat4 M = modelMatrix;
     float kind = uKind;
@@ -383,7 +391,11 @@ void main(){
   int k = int(kind + 0.5);
   vA = DA[k]; // layer, 1/scale, albedo, bump
   vP = DB[k]; // roughness, metal, reflect, flags
-  vec3 s = max(vec3(length(M[0].xyz), length(M[1].xyz), length(M[2].xyz)), vec3(1e-5));
+  #ifdef USE_SKINNING
+    vec3 s = vec3(1.0);
+  #else
+    vec3 s = max(vec3(length(M[0].xyz), length(M[1].xyz), length(M[2].xyz)), vec3(1e-5));
+  #endif
   vec3 p = position * s, an = abs(normal), t, b;
   vec4 w = M * vec4(position, 1.0);
   #ifdef USE_INSTANCING
@@ -407,24 +419,6 @@ void main(){
     w.xyz += vN * (sin(q.x * 1.7 + q.y) * cos(q.z * 1.9 - q.y)) * min(0.16, min(hs.x, min(hs.y, hs.z)) * 0.45);
     w.xz += vec2(sin(uTime * 1.3 + w.x * 0.7), cos(uTime * 1.1 + w.z * 0.6)) * 0.035 * clamp(w.y - 0.3, 0.0, 1.0);
   }
-  #ifdef USE_INSTANCING
-    if (aLife.w > 0.5) { // people breathe, shift their weight, look around and type
-      float ph = aLife.z, a = 0.0;
-      w.xz += vec2(sin(uTime * 0.9 + ph), cos(uTime * 0.7 + ph * 1.7)) * 0.012;
-      w.y += sin(uTime * 1.7 + ph) * 0.004;
-      float duck = uPanic * smoothstep(24.0, 12.0, distance(vec2(aLife.xy), uPanicPos.xz)) * step(abs(w.y - uPanicPos.y - 1.0), 2.2);
-      w.y -= smoothstep(0.0, 0.5, duck) * 0.24;
-      w.x += sin(uTime * 31.0 + ph * 9.0) * 0.012 * duck;
-      if (aLife.w > 2.5) w.y += max(0.0, sin(uTime * 9.0 + ph + position.x * 3.0)) * 0.02;
-      else if (aLife.w > 1.5) a = 0.55 * sin(uTime * 0.37 + ph) * smoothstep(0.1, 0.7, sin(uTime * 0.23 + ph * 2.0)) + 0.05 * sin(uTime * 0.8 + ph);
-      if (a != 0.0) {
-        float c = cos(a), n = sin(a);
-        mat2 r2 = mat2(c, -n, n, c);
-        w.xz = aLife.xy + r2 * (w.xz - aLife.xy);
-        vN.xz = r2 * vN.xz;
-      }
-    }
-  #endif
   vW = w.xyz;
   vec4 worldPosition = w;
   vec3 transformedNormal = (viewMatrix * vec4(vN, 0.0)).xyz;
@@ -589,7 +583,7 @@ const lightU = THREE.UniformsUtils.clone(THREE.UniformsLib.lights); // filled by
 
 /** Material drawn with the surface shader. Has color / emissive / opacity like a stock material. */
 export class SurfaceMaterial extends THREE.ShaderMaterial {
-  /** @param {{color?:number, kind?:number, box?:boolean, moving?:boolean, glass?:boolean, opacity?:number, emissive?:number, side?:number}} o */
+  /** @param {{color?:number, kind?:number, box?:boolean, moving?:boolean, skin?:boolean, glass?:boolean, opacity?:number, emissive?:number, side?:number}} o */
   constructor(o = {}) {
     super({
       vertexShader: VERT,
@@ -598,6 +592,8 @@ export class SurfaceMaterial extends THREE.ShaderMaterial {
       transparent: !!o.glass || (o.opacity ?? 1) < 1,
       depthWrite: !o.glass,
       side: o.side ?? THREE.FrontSide,
+      skinning: !!o.skin,
+      vertexColors: !!o.skin,
     });
     this.type = 'SurfaceMaterial';
     this.opts = o;

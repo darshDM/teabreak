@@ -1,12 +1,13 @@
-// Conversation bubble with colleagues (choices, voice playback).
+// Conversation bubble with colleagues (choices, captions).
 import * as THREE from 'three';
-import { hush, say } from '../core/audio.js';
 import { $ } from '../core/dom.js';
 import { cam } from '../core/engine.js';
 import { VH, VW } from '../core/view.js';
 
 // ---------- dialogue ----------
 let DLG = null;
+/** Give the player time to read `text`, then go on. */
+const readFor = (text, done) => setTimeout(done, Math.min(4500, 700 + text.length * 55));
 const mkb = (t, c, f) => {
   const b = document.createElement('button');
   b.textContent = t;
@@ -37,7 +38,6 @@ function dlgStep() {
   if (d.q.length) {
     const ln = d.q.shift();
     $('bt').textContent = ln;
-    say(ln, d.n.name);
     bc.appendChild(mkb(d.q.length || !d.chosen ? '▸' : '▸', 'pri', dlgStep));
   } else if (!d.chosen)
     d.s.c.forEach(([lab, rep2]) =>
@@ -47,7 +47,7 @@ function dlgStep() {
           sayMe(lab);
           $('bt').textContent = '…';
           bc.innerHTML = '';
-          say(lab, 'You', () =>
+          readFor(lab, () =>
             setTimeout(() => {
               if (DLG === d) {
                 d.q = [rep2];
@@ -64,7 +64,7 @@ function dlgStep() {
         const l = 'Aur kya chal raha hai?';
         sayMe(l);
         bc.innerHTML = '';
-        say(l, 'You', () => {
+        readFor(l, () => {
           if (DLG === d) talk(d.n);
         });
       }),
@@ -74,7 +74,6 @@ function dlgStep() {
         const l = 'Chal, kaam pe chalte hain';
         closeDlg();
         sayMe(l);
-        say(l, 'You');
       }),
     );
   }
@@ -89,7 +88,6 @@ function sayMe(t) {
 function closeDlg() {
   DLG = null;
   $('bub').style.display = 'none';
-  hush();
 }
 const BV = new THREE.Vector3();
 function placeBubble() {

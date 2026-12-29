@@ -1,8 +1,8 @@
 // Punch / slap: target picking in front of the camera and hit dispatch.
-// Order: mosquito swat -> the entity you are looking at (ctx entities, see registry.js) ->
+// Order: the entity you are looking at (ctx entities, see registry.js) ->
 // the nearest legacy person / prop in front of you. Every hit reports to the stress meter.
 import * as THREE from 'three';
-import { convert, makeStars } from './actors.js';
+import { makeStars } from './actors.js';
 import { thud } from './audio.js';
 import { PROPLIST } from './builders.js';
 import { hurt, hurtPerson } from './damage.js';
@@ -12,31 +12,12 @@ import { ragdoll } from './ragdoll.js';
 import { react } from './reactions.js';
 import { pickEntity } from './registry.js';
 import { relieve } from './score.js';
-import { ACTORS, PEOPLE, state } from './state.js';
-import { swatMos } from '../legacy/mosquito.js';
+import { ACTORS, state } from './state.js';
 import { HELD } from '../player/held.js';
 import { P } from '../player/player.js';
 import { DLG } from '../ui/dialogue.js';
 import { toast } from '../ui/hud.js';
 import { H } from '../world/palette.js';
-
-const OUCH = [
-  'Aaah!',
-  'Pagal hai kya?!',
-  'Security!!',
-  'Bhai, maine kya kiya?',
-  'Arre arre!',
-  'HR ko bolunga!',
-  'Mummyyy!',
-];
-const BOSS = [
-  'Arre! Quick sync baad mein!',
-  'HR ko mail kar raha hoon!',
-  'Yeh appraisal mein jayega!',
-  'Ok ok, hike de dunga!',
-  'Weekend call cancel! Cancel!',
-  'Mera EOD report!',
-];
 
 function findTarget() {
   const cp = Math.cos(P.pitch),
@@ -58,8 +39,8 @@ function findTarget() {
       bestD = d;
     }
   };
-  for (const a of ACTORS) if (a.st == 'ok' || a.st == 'hit') test(a.x, a.b + 1.15, a.z, a.b, a);
-  for (const r of PEOPLE) if (!r.actor) test(r.x, r.b + (r.seat ? 1 : 1.15), r.z, r.b, r);
+  for (const a of ACTORS)
+    if (a.on && !a.ride && (a.st == 'ok' || a.st == 'hit')) test(a.x, a.b + (a.seat ? 1 : 1.15), a.z, a.b, a);
   for (const r of PROPLIST)
     if (!r.dead) {
       if (r.dyn) {
@@ -106,7 +87,6 @@ function attack(kind) {
 const FORCE = { punch: 42, slap: 24, shot: 58, bump: 30 },
   HURT = { punch: 1, slap: 0.6, shot: 2, bump: 0.5 };
 function doHit(kind) {
-  if (swatMos(kind)) return;
   const cp = Math.cos(P.pitch),
     fwd = [-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp];
   bestD = 1e9;
@@ -128,7 +108,7 @@ function doHit(kind) {
     thud('miss');
     return;
   }
-  if (tg.noHit || (tg.rec && tg.rec.noHit)) {
+  if (tg.noHit) {
     thud('miss');
     toast('Tapri pe shanti, bhai. Yahan maar-peet nahi.');
     return;
@@ -144,11 +124,9 @@ function doHit(kind) {
   }
   strikePerson(tg, kind);
 }
-/** Knock a person about: an actor or a static PEOPLE record. kind: punch | slap | shot | bump */
-function strikePerson(tg, kind) {
+/** Knock a person about. kind: punch | slap | shot | bump */
+function strikePerson(a, kind) {
   const J = FORCE[kind] ?? 24;
-  const wasSeated = !tg.root && tg.seat;
-  const a = tg.root ? tg : convert(tg);
   let dx = a.x - P.x,
     dz = a.z - P.z;
   const d = Math.hypot(dx, dz) || 1;
@@ -157,7 +135,7 @@ function strikePerson(tg, kind) {
   thud(kind == 'slap' ? 'slap' : 'punch');
   if (kind != 'shot') P.shake = kind == 'punch' ? 0.06 : 0.035;
   if (!a.stars) makeStars(a);
-  if (wasSeated) {
+  if (a.seat) {
     const sd = R() < 0.5 ? 1 : -1,
       lx = -dz * sd,
       lz = dx * sd;
@@ -166,12 +144,13 @@ function strikePerson(tg, kind) {
     const pl = Math.hypot(px, pz);
     px /= pl;
     pz /= pl;
-    if (tg.chair) {
+    if (a.chair) {
       const cl = Math.hypot(dx * 0.4 - lx * 0.9, dz * 0.4 - lz * 0.9);
-      launchProp(tg.chair, [(dx * 0.4 - lx * 0.9) / cl, 0, (dz * 0.4 - lz * 0.9) / cl], kind, 1.6);
+      launchProp(a.chair, [(dx * 0.4 - lx * 0.9) / cl, 0, (dz * 0.4 - lz * 0.9) / cl], kind, 1.6);
     }
-    a.yaw = Math.atan2(tg.fx, tg.fz);
+    a.chair = null;
     if (!ragdoll(a, px, pz, J, true)) {
+      a.seat = null;
       a.st = 'down';
       a.t = 0;
     }

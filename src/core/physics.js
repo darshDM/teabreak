@@ -1,13 +1,12 @@
 // cannon-es world: static colliders streamed in near activity, props that fly when hit.
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { ZM } from './actors.js';
 import { impactEntity } from './damage.js';
 import { B } from './batch.js';
 import { PROPLIST, PST, cols, forColsNear } from './builders.js';
 import { scene } from './engine.js';
 import { BLOB, CYL, ROUND, SOFT, gb, matc } from './mesh.js';
-import { endRag } from './ragdoll.js';
+import { endRag, follow } from './ragdoll.js';
 import { IM, state } from './state.js';
 import { glassM } from '../player/hands.js';
 import { P } from '../player/player.js';
@@ -16,6 +15,7 @@ import { H } from '../world/palette.js';
 import { atlasTex } from '../world/screens.js';
 
 // ---------- physics: flying props + ragdolls (cannon.js) ----------
+const ZM = new THREE.Matrix4().makeScale(0, 0, 0);
 let PW = null;
 const DYN = [],
   RAGS = [],
@@ -316,8 +316,6 @@ function launchProp(r, dir, kind, scale = 1) {
   b.applyImpulse(new CANNON.Vec3(dir[0] * J, dir[1] * J + J * 0.08, dir[2] * J), hp);
 }
 
-// ragdoll: 11 boxes + cone-twist joints, built in the actor's current pose
-
 let PGRID = null;
 function propGrid() {
   PGRID = new Map();
@@ -381,18 +379,12 @@ function stepPhys(dt) {
   }
   for (const rg of RAGS.slice()) {
     rg.t += dt;
-    for (const n in rg.bodies) {
-      rg.meshes[n].position.copy(rg.bodies[n].position);
-      rg.meshes[n].quaternion.copy(rg.bodies[n].quaternion);
-    }
+    follow(rg);
     const pv = rg.bodies.pelvis;
     if (refresh) statics(pv.position.x, pv.position.y, pv.position.z);
     if (rg.a.npc) {
       const hp = rg.bodies.head.position;
       rg.a.npc.tag.position.set(hp.x, hp.y + 0.45, hp.z);
-    }
-    if (rg.a.stars) {
-      rg.a.stars.visible = false;
     }
     if ((rg.t > (rg.a.boss ? 4 : 5) && pv.velocity.length() < 0.35) || rg.t > 9) endRag(rg);
   }

@@ -247,7 +247,6 @@ export interface Ctx {
   };
   emit(...args: any[]): void;
   audio: {
-    clip(url: string, pos?: Vec3Arr, opts?: any): void;
     thud(kind: string): void;
     readonly ready: boolean;
   };

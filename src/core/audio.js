@@ -1,74 +1,8 @@
-// Web Audio: voice clips (pre-generated Hindi TTS), spatial playback, procedural sfx.
+// Web Audio: procedural sounds (horn, thuds) and spatial output. Nobody speaks: lines are captions.
 import * as THREE from 'three';
-import { $ } from './dom.js';
 import { cam } from './engine.js';
 import { state } from './state.js';
-import { RX } from '../data/reactions.js';
-import { VOICES } from '../data/voices.js';
 
-const BUF = {};
-let curSrc = null;
-function loadVoices() {
-  if (!state.AC2) return;
-  for (const [k, url] of Object.entries(VOICES)) {
-    if (BUF[k]) continue;
-    fetch(url)
-      .then((r) => r.arrayBuffer())
-      .then(
-        (ab) =>
-          new Promise((ok, no) => {
-            const pr = state.AC2.decodeAudioData(ab, ok, no);
-            if (pr && pr.then) pr.then(ok, no);
-          }),
-      )
-      .then((b) => (BUF[k] = b))
-      .catch(() => {});
-  }
-}
-function say(text, who, done) {
-  let fired = false;
-  const el = who == 'You' ? $('me') : $('bub');
-  const fin = () => {
-    if (fired) return;
-    fired = true;
-    el.classList.remove('talk');
-    done && done();
-  };
-  const b = BUF[who + '|' + text];
-  if (curSrc && who !== 'You') {
-    try {
-      curSrc.stop();
-    } catch (_) {}
-  }
-  if (!state.AC2 || !b) {
-    setTimeout(fin, Math.min(4500, 700 + String(text).length * 55));
-    return;
-  }
-  try {
-    if (state.AC2.state == 'suspended') state.AC2.resume();
-    const src = state.AC2.createBufferSource(),
-      g = state.AC2.createGain();
-    g.gain.value = 1;
-    src.buffer = b;
-    src.connect(g);
-    g.connect(state.AC2.destination);
-    src.onended = fin;
-    el.classList.add('talk');
-    src.start();
-    curSrc = src;
-    setTimeout(fin, b.duration * 1000 + 800);
-  } catch (_) {
-    setTimeout(fin, 1500);
-  }
-}
-function hush() {
-  if (curSrc) {
-    try {
-      curSrc.stop();
-    } catch (_) {}
-    curSrc = null;
-  }
-}
 function horn() {
   if (!state.AC2) return;
   try {
@@ -131,31 +65,6 @@ function thud(kind) {
   } catch (_) {}
 }
 
-const RB = {};
-
-function loadReact() {
-  if (!state.AC2) return;
-  for (const g in RX)
-    for (const id in RX[g])
-      for (const k of ['m', 'f']) {
-        const u = RX[g][id][k];
-        if (!u || RB[u]) continue;
-        RB[u] = 1;
-        fetch(u)
-          .then((r) => r.arrayBuffer())
-          .then(
-            (ab) =>
-              new Promise((ok, no) => {
-                const pr = state.AC2.decodeAudioData(ab, ok, no);
-                if (pr && pr.then) pr.then(ok, no);
-              }),
-          )
-          .then((b) => (RB[u] = b))
-          .catch(() => {
-            delete RB[u];
-          });
-      }
-}
 function panAt(x, y, z, ref = 1.5, roll = 1.1) {
   const p2 = state.AC2.createPanner();
   p2.panningModel = 'HRTF';
@@ -170,29 +79,6 @@ function panAt(x, y, z, ref = 1.5, roll = 1.1) {
   } else p2.setPosition(x, y, z);
   p2.connect(state.AC2.destination);
   return p2;
-}
-function playClip(u, pos, o = {}) {
-  const b = RB[u];
-  if (!state.AC2 || !b || b === 1) return 0;
-  try {
-    const s2 = state.AC2.createBufferSource(),
-      g = state.AC2.createGain();
-    s2.buffer = b;
-    s2.playbackRate.value = o.rate || 1;
-    g.gain.value = o.gain ?? 1;
-    s2.connect(g);
-    if (o.lp) {
-      const f = state.AC2.createBiquadFilter();
-      f.type = 'lowpass';
-      f.frequency.value = o.lp;
-      g.connect(f);
-      f.connect(pos ? panAt(pos[0], pos[1], pos[2], o.ref, o.roll) : state.AC2.destination);
-    } else g.connect(pos ? panAt(pos[0], pos[1], pos[2], o.ref, o.roll) : state.AC2.destination);
-    s2.start();
-    return b.duration / (o.rate || 1);
-  } catch (_) {
-    return 0;
-  }
 }
 function updListener() {
   if (!state.AC2) return;
@@ -218,4 +104,4 @@ function updListener() {
   } catch (_) {}
 }
 
-export { horn, hush, loadReact, loadVoices, panAt, playClip, say, thud, updListener };
+export { horn, panAt, thud, updListener };
