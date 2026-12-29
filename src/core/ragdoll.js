@@ -5,7 +5,7 @@ import * as CANNON from 'cannon-es';
 import { getUp } from './actors.js';
 import { hitsS } from './collision.js';
 import { PW, RAGS, impactSound, pmat, statics } from './physics.js';
-import { BONES } from '../world/figure.js';
+import { BI, BONES } from '../world/figure.js';
 
 const J = Object.fromEntries(BONES.map((b) => [b[0], b.slice(2)]));
 // body: [bone it drives, half size, centre in the bind pose, mass]
@@ -52,7 +52,7 @@ function ragdoll(a, dx, dz, F, seat) {
   a.root.updateMatrixWorld(true);
   for (const n in RD) {
     const [bone, he, c, mass] = RD[n],
-      B = a.bones[BONES.findIndex((b) => b[0] === bone)],
+      B = a.bones[BI[bone]],
       b = new CANNON.Body({ mass, material: pmat('body') });
     b.sleepSpeedLimit = 0.2;
     b.sleepTimeLimit = 0.8;
@@ -112,8 +112,8 @@ function apply({ a, bodies }) {
     const [bone, , c] = RD[n],
       b = bodies[n];
     world[bone] = new THREE.Quaternion(b.quaternion.x, b.quaternion.y, b.quaternion.z, b.quaternion.w);
-    const B = a.bones[BONES.findIndex((r) => r[0] === bone)],
-      par = BONES.find((r) => r[0] === bone)[1];
+    const B = a.bones[BI[bone]],
+      par = BONES[BI[bone]][1];
     if (n === 'pelvis') {
       o.set(J.hips[0] - c[0], J.hips[1] - c[1], J.hips[2] - c[2])
         .multiplyScalar(a.size)

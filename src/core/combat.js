@@ -8,7 +8,8 @@ import { PROPLIST } from './builders.js';
 import { hurt, hurtPerson } from './damage.js';
 import { R } from './math.js';
 import { launchProp } from './physics.js';
-import { hitThing } from './wreck.js';
+import { hittable } from './actors.js';
+import { hitThing, nearest } from './wreck.js';
 import { ragdoll } from './ragdoll.js';
 import { react } from './reactions.js';
 import { pickEntity } from './registry.js';
@@ -41,21 +42,15 @@ function findTarget() {
       bestD = d;
     }
   };
-  for (const a of ACTORS)
-    if (a.on && !a.ride && (a.st == 'ok' || a.st == 'hit')) test(a.x, a.b + (a.seat ? 1 : 1.15), a.z, a.b, a);
+  for (const a of ACTORS) if (hittable(a)) test(a.x, a.b + (a.seat ? 1 : 1.15), a.z, a.b, a);
   /** big things: aim at the nearest bit of them, not at their middle */
-  const near = (lo, hi, r) => {
-    const q = [P.x, ey, P.z].map((v, i) => Math.max(lo[i], Math.min(hi[i], v + f[i] * 1.3)));
-    test(q[0], q[1], q[2], r.b, r);
-  };
-  for (const a of LIFE) if (a.kind == 'car' && !a.r.dyn) near(a.r.lo, a.r.hi, a.r);
+  const near = (r) => test(...nearest(r, f, 1.3), r.b, r);
+  for (const a of LIFE) if (a.kind == 'car' && !a.r.dyn) near(a.r);
   for (const r of PROPLIST)
     if (!r.dead) {
-      if (Math.abs(r.x - P.x) > 12 && !r.dyn) continue;
+      if (!r.dyn && Math.max(Math.abs(r.x - P.x), Math.abs(r.z - P.z)) > 12) continue;
       if (r.hpMax) {
-        const a = r.dyn && r.dyn.body.aabb;
-        if (a) near(a.lowerBound.toArray(), a.upperBound.toArray(), r);
-        else near(r.lo, r.hi, r);
+        near(r);
         continue;
       }
       if (r.dyn) {

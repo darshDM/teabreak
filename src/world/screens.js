@@ -1,6 +1,5 @@
 // Cat memes, cat videos and work apps drawn on every monitor (one shared atlas texture).
 import * as THREE from 'three';
-import { state } from '../core/state.js';
 
 // ---------- cat art (used by every screen) ----------
 const tri = (g, a, b, c, d, e, f) => {

@@ -4,19 +4,13 @@
 // arms counter-swing. So the stride always matches the speed, whatever moves the person.
 import * as THREE from 'three';
 import { ENV } from './env.js';
-import { ANKLE, BONES, FORE, HIP, SHIN, THIGH, UPPER } from '../world/figure.js';
+import { clamp, lerp as mix, smooth } from './math.js';
+import { ANKLE, BI, BONES, FORE, HIP, SHIN, THIGH, UPPER } from '../world/figure.js';
 
 const { sin, cos, PI, max, min, abs, hypot } = Math;
-const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-const smooth = (a, b, v) => {
-  const t = clamp((v - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
-const mix = (a, b, t) => a + (b - a) * t;
 const DOWN = new THREE.Vector3(0, -1, 0);
 const LEG0 = [0.09, ANKLE + SHIN + THIGH - HIP, 0], // hip joint from the hips bone
   ARM0 = [0.185, 1.405, 0]; // shoulder in bind space
-const SPINE_Y = 1.08;
 
 /** Skeleton as plain Object3Ds under a root. The mesh is added when the person is first seen. */
 export function makeRig() {
@@ -27,7 +21,7 @@ export function makeRig() {
   root.add(body);
   for (const [name, par, x, y, z] of BONES) {
     const b = new THREE.Bone(),
-      q = par ? BONES.find((r) => r[0] === par) : [0, 0, 0, 0, 0];
+      q = par ? BONES[BI[par]] : [0, 0, 0, 0, 0];
     b.position.set(x - q[2], y - q[3], z - q[4]);
     (par ? by[par] : body).add(b);
     by[name] = b;
@@ -54,7 +48,6 @@ const n = new THREE.Vector3(),
   p = new THREE.Vector3(),
   d1 = new THREE.Vector3(),
   d2 = new THREE.Vector3(),
-  v = new THREE.Vector3(),
   qa = new THREE.Quaternion(),
   qb = new THREE.Quaternion(),
   qc = new THREE.Quaternion(),
@@ -324,11 +317,10 @@ function look(a, dt, yaw, pitch, keen) {
  */
 export function pose(a, dt, keen) {
   a.life += dt;
-  const scared = a.noPanic
-    ? 0
-    : ENV.uPanic.value *
-      smooth(24, 12, hypot(a.x - ENV.uPanicPos.value.x, a.z - ENV.uPanicPos.value.z)) *
-      (abs(a.b - ENV.uPanicPos.value.y) < 2.2 ? 1 : 0);
+  const scared =
+    ENV.uPanic.value *
+    smooth(24, 12, hypot(a.x - ENV.uPanicPos.value.x, a.z - ENV.uPanicPos.value.z)) *
+    (abs(a.b - ENV.uPanicPos.value.y) < 2.2 ? 1 : 0);
   const want = max(a.pose === 'cower' ? 1 : 0, a.spd > 0.4 || a.seat ? 0 : smooth(0, 0.5, scared) * 0.8);
   a.squat += (want - a.squat) * min(1, dt * 9);
   if (a.st === 'up') {
@@ -391,4 +383,4 @@ export function pose(a, dt, keen) {
   if (a.busy) a.busy(a, dt); // props with their own ideas (the mop)
   fade(a, dt);
 }
-export { reach, turnHand };
+export { reach };

@@ -32,6 +32,16 @@ const vary = (h, a = 0.06) => {
 
 // ---------- layout / rotation ----------
 
+const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
+const smooth = (a, b, v) => {
+  const t = clamp((v - a) / (b - a));
+  return t * t * (3 - 2 * t);
+};
+/** Remove o from a list, if it is there. */
+const drop = (list, o) => {
+  const i = list.indexOf(o);
+  if (i >= 0) list.splice(i, 1);
+};
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export { R, TC, lerp, pick, seeded, vary };
+export { R, TC, clamp, drop, lerp, pick, seeded, smooth, vary };

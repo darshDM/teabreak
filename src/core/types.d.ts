@@ -135,6 +135,8 @@ export interface Ctx {
   };
   rng: { R(): number; pick<T>(a: T[]): T; lerp(a: number, b: number, t: number): number };
   now(): number;
+  /** traffic light for a road axis ('x' east-west, 'z' north-south): 0 green, 1 amber, 2 red */
+  light(axis: 'x' | 'z'): number;
   anchor(name: string): Anchor;
   anchors(prefix?: string): Anchor[];
   mesh: {

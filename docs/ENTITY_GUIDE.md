@@ -87,6 +87,7 @@ and ragdolls them; `onHit` gets `hit.down = true` on the knock-down.
 | Basics | `THREE`, `CANNON`, `scene`, `cam`, `world` (cannon), `player` (x, y, z, yaw…), `now()`, `rng.R()` (deterministic, layout only), `rng.pick`, `rng.lerp` |
 | Anchors | `anchor(name)`, `anchors(prefix)` |
 | Meshes | `mesh.box(parent, x,y,z, w,h,d, color, bright?)`, `mesh.round(…, kind?)` (soft corners), `mesh.cyl(parent, x,y,z, r, len, axis, color, kind?)`, `mesh.mat(color, bright?)`, `mesh.glass(opacity, color)`, `mesh.sign(text, w, h, bg, fg)`, `mesh.canvas(cw, ch, w, h, draw)`; re-parent signs/canvases with `self.group.add(m)` |
+| Traffic lights | `light('x' \| 'z')`: 0 green, 1 amber, 2 red for that road direction |
 | Space | `collider(self, …)`, `removeColliders(self)`, `toWorld(self, x, y, z)`, `center(self)`, `refreshBounds(self)`, `distToPlayer(self)`, `blocked(x, z, y)`, `floorAt(x, z)` |
 | Damage | `hurt(self, hit)`, `breakEntity(self, hit?)` |
 | Debris | `debris.shatter(center, w, h, yaw, {count, dir, power, color})`, `debris.explode(group, {dir, power, cap, keep})`, `debris.chunks(x,y,z, n, color, {power, size})`, `debris.sparks`, `debris.smoke`, `debris.spill(x, floorY, z, {color, radius, slippery})`, `debris.paper` |

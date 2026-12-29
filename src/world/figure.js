@@ -2,6 +2,7 @@
 // skeleton (core/actors.js moves the bones, core/ragdoll.js drives them with physics).
 // Shapes are cached per look and level of detail; a person only adds their own colours.
 import * as THREE from 'three';
+import { clamp, smooth } from '../core/math.js';
 import { SURF } from '../core/surface.js';
 
 const { SKIN, HAIR, FABRIC, PLASTIC, RUBBER, PAINT, CERAMIC } = SURF;
@@ -31,13 +32,9 @@ for (const [s, sx] of [
     ['knee' + s, 'leg' + s, sx * 0.09, ANKLE + SHIN, 0],
     ['foot' + s, 'knee' + s, sx * 0.09, ANKLE, 0],
   );
-const BI = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
+/** Bone name -> index. */
+export const BI = Object.fromEntries(BONES.map((b, i) => [b[0], i]));
 
-const clamp = (v, a = 0, b = 1) => (v < a ? a : v > b ? b : v);
-const smooth = (a, b, v) => {
-  const t = clamp((v - a) / (b - a));
-  return t * t * (3 - 2 * t);
-};
 const bump = (v, w) => Math.exp(-((v / w) ** 2));
 
 /** Collects vertices for one template. */
@@ -689,7 +686,7 @@ function legs(m, L, hi) {
         [0.06, X, 0.0, 0.032, 0.036],
       ],
       7,
-      { w: ft, kind: L.sandal ? SKIN : FABRIC, slot: L.sandal ? 'sk' : 'dark', open: 2 },
+      { w: ft, kind: FABRIC, slot: 'dark', open: 2 },
     );
     const shoe = (floor, h, grow) => [
       [-0.068, X, 0.03 * h, 0.018 + grow, 0.024 * h + 0.002],
@@ -705,8 +702,8 @@ function legs(m, L, hi) {
       w: ft,
       axis: 'z',
       floor: 0.012,
-      kind: L.sandal ? SKIN : PAINT,
-      slot: L.sandal ? 'sk' : 'shoe',
+      kind: PAINT,
+      slot: 'shoe',
       square: 2.3,
     });
     m.tube(
@@ -976,7 +973,14 @@ function template(L, hi) {
   g.setAttribute('skinWeight', new THREE.Float32BufferAttribute(m.sw, 4));
   g.setIndex(m.idx);
   g.computeVertexNormals();
-  t = { g, slot: m.slot, tint: m.tint, ball: new THREE.Sphere(new THREE.Vector3(0, 0.88, 0), 1.35) };
+  t = {
+    g,
+    slot: m.slot,
+    tint: m.tint,
+    ball: new THREE.Sphere(new THREE.Vector3(0, 0.88, 0), 1.35),
+    key,
+    users: 0,
+  };
   cache.set(key, t);
   return t;
 }
@@ -1016,7 +1020,18 @@ export function figureGeometry(c, look, hi) {
     for (let k = 0; k < 3; k++) col[i * 3 + k] = Math.min(255, rgb[s][k] * t.tint[i] * 255);
   });
   g.setAttribute('color', new THREE.BufferAttribute(col, 3, true));
+  t.users++;
+  g.userData.shape = t;
   return g;
+}
+/** Give a figureGeometry() back: its colours go, the shape too once nobody wears it. */
+export function dropFigure(g) {
+  const t = g.userData.shape;
+  if (--t.users) {
+    for (const k in t.g.attributes) g.deleteAttribute(k);
+    g.setIndex(null);
+  } else cache.delete(t.key);
+  g.dispose();
 }
 
 /** Turn the loose options used around the code base into a full look (rnd: 0..1 function for the variety). */
@@ -1039,7 +1054,7 @@ export function lookOf(c, o = {}, rnd = Math.random) {
   if (fem && c.kurta) L.dupatta = +(rnd() < 0.6);
   L.specs = +(o.specs ?? rnd() < 0.2);
   L.watch = +(rnd() < 0.5);
-  for (const k of ['bald', 'boss', 'tie', 'cap', 'helmet', 'sandal']) if (o[k]) L[k] = 1;
+  for (const k of ['bald', 'boss', 'tie', 'cap', 'helmet']) if (o[k]) L[k] = 1;
   if (o.bag) L.bag = o.bigBag ? 2 : 1;
   if (o.wide) L.wide = o.wide;
   L.belly = o.belly ?? (fem ? 0 : [0, 0, 0.02, 0.045][(rnd() * 4) | 0]);

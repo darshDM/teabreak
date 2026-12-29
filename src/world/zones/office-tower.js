@@ -28,7 +28,6 @@ import {
 } from '../palette.js';
 import { handAt, npc, seated, standing } from '../people.js';
 import { plant } from '../props.js';
-import { lrng } from '../screens.js';
 
 // Named spots for entities in this zone (see src/core/anchors.js for the facing convention).
 // y is the floor height: floor k stands at y = k * H (H = 4).
@@ -295,7 +294,6 @@ function buildStairsAndLift() {
         g.fillRect(0, Hc - 10, W, 10);
         g.fillRect(0, 0, 10, Hc);
         g.fillRect(W - 10, 0, 10, Hc);
-        const nr = lrng(k + 11);
         notes.forEach((n, i) => {
           const nx = 20 + (i % 3) * 125,
             ny = 22 + ((i / 3) | 0) * 105;

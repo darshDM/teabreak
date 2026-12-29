@@ -1,9 +1,8 @@
 // Street and building props: trees, vehicles, apartments with shops, carts, walls, signs.
 import { defineAnchors } from '../core/anchors.js';
-import { B, LAMP_POSTS, bc, box, drum, model, shaped } from '../core/batch.js';
+import { LAMP_POSTS, bc, box, drum, model, shaped } from '../core/batch.js';
 import { col, cols, lframe, loose, mk, pend, pmark } from '../core/builders.js';
 import { R, pick, vary } from '../core/math.js';
-import { state } from '../core/state.js';
 import { SURF } from '../core/surface.js';
 import { canvasPlane, place, sign } from '../core/textures.js';
 import { CONC, DARK, GLASS, LEAF, WALL, WOOD } from './palette.js';

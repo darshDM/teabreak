@@ -1,18 +1,11 @@
 // Traffic signal on each junction corner. Lights cycle in sync (main road vs cross road).
 // Hit it: it wobbles; at half HP it starts blinking amber; broken: the head flies off, the pole
-// stays bent. Traffic keeps the same time (light() in world/city.js).
+// stays bent. Traffic keeps the same time.
 import { defineEntity } from '../../core/entity.js';
 
-const CYCLE = 20,
-  RED = 0xef4444,
+const RED = 0xef4444,
   AMB = 0xf59e0b,
   GRN = 0x22c55e;
-
-/** which light is on for a group at time t: 0 green, 1 amber, 2 red */
-function phase(group, t) {
-  const u = (t + (group ? CYCLE / 2 : 0)) % CYCLE;
-  return u < 7.5 ? 0 : u < 9.5 ? 1 : 2;
-}
 
 export default defineEntity({
   id: 'traffic-signal',
@@ -52,7 +45,7 @@ export default defineEntity({
       lit: -1,
       wob: 0,
       wv: 0,
-      group: Math.abs(Math.sin(self.yaw)) > 0.5 ? 0 : 1,
+      axis: Math.abs(Math.sin(self.yaw)) > 0.5 ? 'x' : 'z',
     };
     ctx.collider(self, -0.12, 0.12, 0, 3.5, -0.12, 0.12);
   },
@@ -67,7 +60,7 @@ export default defineEntity({
     let on;
     if (self.stage >= 1)
       on = Math.floor(ctx.now() * 2) % 2 ? 1 : -1; // malfunction: blinking amber
-    else on = phase(d.group, ctx.now());
+    else on = ctx.light(d.axis);
     if (on === d.lit) return;
     d.lit = on;
     d.lamps.forEach((m, i) => (m.material = i === [2, 1, 0][on] ? m.userData.on : ctx.mesh.mat(0x222222)));

@@ -2,7 +2,7 @@
 // left behind turns up again further ahead, on the nearest roads, so the streets are busy wherever you go.
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
-import { addActor } from '../core/actors.js';
+import { addActor, dismount, mountActor } from '../core/actors.js';
 import { horn } from '../core/audio.js';
 import { clump } from '../core/clump.js';
 import { scene } from '../core/engine.js';
@@ -126,12 +126,13 @@ function vehicle(o) {
       look: { noBadge: 1, helmet: o.t == 'bike', kurta: 0 },
     });
     a.saddle = m.rider;
-    mount(a);
+    mountActor(a.rider, body, a.saddle);
   }
   const kind = o.t == 'bike' ? 'scooter' : o.t,
     [, H] = BODY[o.t];
-  a.r = { kind, ...KINDS[kind], b: 0, cis: [], parts: [], lo: [0, 0, 0], hi: [0, H, 0], vehicle: a };
-  a.r.hpMax = a.r.hp;
+  /** the state of a vehicle straight from the showroom */
+  const fresh = () => ({ ...KINDS[kind], hpMax: KINDS[kind].hp, dead: 0, half: 0, rock: null });
+  a.r = { kind, ...fresh(), b: 0, cis: [], parts: [], lo: [0, 0, 0], hi: [0, H, 0], vehicle: a };
   /** The shell as separate parts that can be dented and blown off (made at the first hit). */
   a.solid = () => {
     if (a.loose) return a.loose;
@@ -148,15 +149,17 @@ function vehicle(o) {
   };
   /** Off the road for good: the rider comes off and the vehicle gets a body of its own. */
   a.eject = (dir) => {
-    const u = a.rider;
-    if (u && u.ride && u.on) {
-      scene.attach(u.root);
-      u.mount = u.ride = null;
-      u.x = u.px = a.x;
-      u.z = u.pz = a.z;
-      u.yaw = u.face = heading(a.ax, a.dir);
-      u.root.rotation.set(0, u.face, 0);
-      ragdoll(u, dir[0], dir[2], 46, true);
+    if (a.rider) {
+      dismount(a.rider, a.x, a.z, heading(a.ax, a.dir));
+      ragdoll(a.rider, dir[0], dir[2], 46, true);
+      // off to one side, clear of the vehicle
+      const k = R() < 0.5 ? -1 : 1;
+      if (a.rider.rag)
+        for (const b of Object.values(a.rider.rag.bodies)) {
+          b.velocity.x += -dir[2] * k * 3.4;
+          b.velocity.z += dir[0] * k * 3.4;
+          b.velocity.y += 1.6;
+        }
     }
     const { r } = a;
     [r.x, r.y, r.z] = [a.x, H / 2, a.z];
@@ -180,30 +183,13 @@ function vehicle(o) {
     if (a.loose) body.remove(a.loose);
     for (const im of shell) im.visible = true;
     a.loose = r.mesh = null;
-    Object.assign(r, KINDS[kind], { hpMax: KINDS[kind].hp, dead: 0, half: 0, rock: null });
+    Object.assign(r, fresh());
     a.wreck = a.stun = 0;
-    if (a.rider) mount(a);
+    if (a.rider) mountActor(a.rider, body, a.saddle);
   };
   LIFE.push(a);
   place(a, (R() * 2 - 1) * 85);
   return a;
-}
-function mount(a) {
-  const u = a.rider;
-  if (u.root.parent) u.root.parent.remove(u.root);
-  Object.assign(u, {
-    on: false,
-    st: 'ok',
-    hp: u.hpMax,
-    mount: a.body,
-    ride: a.saddle,
-    b: 0,
-    t: 0,
-    fade: null,
-  });
-  u.root.position.set(a.saddle.x, 0, 0);
-  u.root.rotation.set(0, Math.PI / 2, 0);
-  u.body.rotation.x = 0;
 }
 /** Put a vehicle on the nearest road along its axis, d metres from the player. */
 function place(a, d) {

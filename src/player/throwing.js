@@ -4,13 +4,14 @@ import * as CANNON from 'cannon-es';
 import { thud } from '../core/audio.js';
 import { floorUnder } from '../core/collision.js';
 import { scene } from '../core/engine.js';
-import { R, pick } from '../core/math.js';
+import { R } from '../core/math.js';
 import { UB } from '../core/mesh.js';
 import { emit } from '../core/particles.js';
 import { PW, YOU, impactSound, pmat, statics } from '../core/physics.js';
 import { hurtPerson } from '../core/damage.js';
 import { react } from '../core/reactions.js';
 import { relieve } from '../core/score.js';
+import { hittable } from '../core/actors.js';
 import { ACTORS, state } from '../core/state.js';
 import { V, chaiG, cigG, shardM } from './hands.js';
 import { HELD } from './held.js';
@@ -147,14 +148,6 @@ function releaseThrow(type) {
     scene.remove(o.mesh);
   }
 }
-const CHAI_HIT = [
-    'Aaah! Garam chai!!',
-    'Meri shirt!!',
-    'Bhai, yeh kya tha?!',
-    'Laundry ka paisa tu dega?',
-    'Chai peene ke liye hoti hai!',
-  ],
-  CIG_HIT = ['Oye! Jal gaya!', 'Sutta phenk ke maarega?!', 'Aag lagayega kya?', 'Ashtray hoon main?'];
 function thrownHits(th) {
   const b = th.body,
     q = b.position;
@@ -162,13 +155,12 @@ function thrownHits(th) {
   const near = (x, bb, z, top) => Math.hypot(q.x - x, q.z - z) < 0.33 && q.y > bb + 0.25 && q.y < bb + top;
   let who = null;
   for (const a of ACTORS)
-    if (a.on && !a.ride && (a.st == 'ok' || a.st == 'hit') && near(a.x, a.b, a.z, a.seat ? 1.5 : 1.85)) {
+    if (hittable(a) && near(a.x, a.b, a.z, a.seat ? 1.5 : 1.85)) {
       who = a;
       break;
     }
   if (!who) return;
   th.hitDone = true;
-  const line = pick(th.type == 'chai' ? CHAI_HIT : CIG_HIT);
   if (!who.noHit) {
     who.st = 'hit';
     who.t = 0;

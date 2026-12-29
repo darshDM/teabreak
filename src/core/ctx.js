@@ -21,6 +21,7 @@ import { sfx } from './sfx.js';
 import { state } from './state.js';
 import { canvasPlane, sign } from './textures.js';
 import { P } from '../player/player.js';
+import { light } from '../world/city.js';
 import { pop, toast } from '../ui/hud.js';
 import { BOSSA, setBoss } from '../world/boss.js';
 import { SurfaceMaterial } from './surface.js';
@@ -52,6 +53,7 @@ export const ctx = {
     lerp: (a, b, t) => lerp(a, b, t),
   },
   now: () => performance.now() / 1000,
+  light: (axis) => light(axis),
   anchor: (n) => anchor(n),
   anchors: (p) => anchors(p),
 

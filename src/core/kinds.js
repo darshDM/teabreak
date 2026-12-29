@@ -18,7 +18,6 @@ export const KINDS = {
   stool: { value: 350, mass: 4 },
   cycle: { value: 6500, mass: 14 },
   sack: { value: 900, mass: 14 },
-  cone: { value: 400, mass: 3 },
   // street: heavy
   car: { value: 180000, mass: 700, hp: 5, end: 'tumble', fx: 'metal', name: 'Gaadi' },
   auto: { value: 90000, mass: 350, hp: 4, end: 'tumble', fx: 'metal', name: 'Auto' },
@@ -26,7 +25,6 @@ export const KINDS = {
   cart: { value: 14000, mass: 80, hp: 3, end: 'burst', fx: 'wood', name: 'Thela' },
   bench: { value: 3500, mass: 40, hp: 2, end: 'burst', fx: 'wood' },
   desk: { value: 2500, mass: 25, hp: 2, end: 'burst', fx: 'wood' },
-  sofa: { value: 22000, mass: 45, hp: 2, end: 'tumble', fx: 'wood' },
   goods: { value: 2500, mass: 10, hp: 1, end: 'burst', fx: 'plastic' },
   machine: { value: 45000, mass: 90, hp: 3, end: 'tumble', fx: 'metal' },
   lamp: { value: 12000, mass: 60, hp: 3, end: 'topple', fx: 'metal', name: 'Lamp post' },

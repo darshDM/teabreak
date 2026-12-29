@@ -1,5 +1,5 @@
 // Main street zone: the road, footpaths, side apartments and society walls, carts, the chai tapri.
-import { LAMP_POSTS, bc, box, drum, shaped } from '../../core/batch.js';
+import { LAMP_POSTS, bc, box, drum } from '../../core/batch.js';
 import { col, loose, sf } from '../../core/builders.js';
 import { R, pick } from '../../core/math.js';
 import { SMOKERS, STEAMS, state } from '../../core/state.js';

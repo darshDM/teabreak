@@ -7,10 +7,11 @@ import { scene } from './engine.js';
 import { endRag } from './ragdoll.js';
 import { crossfade, makeRig, pose } from './pose.js';
 import { P } from '../player/player.js';
+import { drop } from './math.js';
 import { gb, gc } from './mesh.js';
 import { ACTORS, state } from './state.js';
 import { SurfaceMaterial } from './surface.js';
-import { BONES, figureGeometry, lookOf } from '../world/figure.js';
+import { BONES, dropFigure, figureGeometry, lookOf } from '../world/figure.js';
 
 const skin = new SurfaceMaterial({ color: 0xffffff, skin: true });
 /** Same input, same person: looks and habits do not change between visits. */
@@ -99,23 +100,46 @@ function dropActor(a) {
   if (a.rag) endRag(a.rag);
   if (a.on) present(a, false);
   if (a.stars && a.stars.parent) a.stars.parent.remove(a.stars);
-  const i = ACTORS.indexOf(a);
-  if (i >= 0) ACTORS.splice(i, 1);
+  if (a.mesh) {
+    for (const g of a.geo) if (g) dropFigure(g);
+    a.mesh.skeleton.dispose();
+  }
+  drop(ACTORS, a);
+}
+/** Standing or sitting where fists, bullets and flying cups can find them. */
+const hittable = (a) => a.on && !a.ride && (a.st === 'ok' || a.st === 'hit');
+/** Put someone on a vehicle: they move with the group `on` from now, sitting as `saddle` says. */
+function mountActor(a, on, saddle) {
+  if (a.on) present(a, false);
+  Object.assign(a, { st: 'ok', hp: a.hpMax, mount: on, ride: saddle, b: 0, t: 0, fade: null });
+  a.root.position.set(saddle.x, 0, 0);
+  a.root.rotation.set(0, Math.PI / 2, 0);
+  a.body.rotation.x = 0;
+}
+/** ...and off again, standing at x, z. */
+function dismount(a, x, z, yaw) {
+  if (a.on) scene.attach(a.root);
+  a.mount = a.ride = null;
+  if (!a.on) present(a, true);
+  a.x = a.px = x;
+  a.z = a.pz = z;
+  a.yaw = a.face = yaw;
+  a.root.rotation.set(0, yaw, 0);
 }
 /** Put someone in the scene, or take them out of it while nobody can see them. */
-function present(a, on, near) {
+function present(a, on, near, shadow = true) {
   if (on && !a.mesh) {
     a.mesh = new THREE.SkinnedMesh(new THREE.BufferGeometry(), skin);
     a.geo = [];
     const inv = BONES.map(([, , x, y, z]) => new THREE.Matrix4().makeTranslation(-x, -y, -z)); // bind pose
     a.mesh.bind(new THREE.Skeleton(a.bones, inv), new THREE.Matrix4());
-    a.mesh.castShadow = true;
     a.root.add(a.mesh);
   }
   if (on) {
     const d = near ? 1 : 0;
     a.geo[d] = a.geo[d] || figureGeometry(a.colors, a.L, !!near);
     a.mesh.geometry = a.geo[d];
+    a.mesh.castShadow = shadow;
   }
   if (on === a.on) return;
   a.on = on;
@@ -198,6 +222,8 @@ function updActors(dt) {
     if (state.ATK.t > 0.4) state.ATK = null;
   }
   if (!dt) return;
+  const sin = Math.sin(P.yaw),
+    cos = Math.cos(P.yaw);
   for (const a of ACTORS) {
     if (a.st === 'rag') continue; // physics has them (ragdoll.js)
     if (a.vx || a.vz) {
@@ -250,6 +276,9 @@ function updActors(dt) {
       a.root.position.set(a.x, a.b, a.z);
       a.root.rotation.y = a.face;
     }
+    // behind you: only as often as their shadow needs
+    const back = d2 > 9 && a.st === 'ok' && (a.x - P.x) * sin + (a.z - P.z) * cos > 1;
+    if (back && a.skip < 0.2) continue;
     if (d2 > 625 && a.skip < (d2 > 1600 ? 0.09 : 0.045)) continue;
     const h = Math.min(0.1, a.skip);
     a.skip = 0;
@@ -285,4 +314,4 @@ function getUp(a) {
   crossfade(a, 0.75);
 }
 
-export { addActor, dropActor, getUp, makeStars, present, updActors };
+export { addActor, dismount, dropActor, getUp, hittable, mountActor, makeStars, present, updActors };

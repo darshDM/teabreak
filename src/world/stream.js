@@ -9,13 +9,13 @@ import { dropActor } from '../core/actors.js';
 import { cullChanged } from '../core/cull.js';
 import { scene } from '../core/engine.js';
 import { Q } from '../core/gfx.js';
-import { R, TC, pick, seeded } from '../core/math.js';
+import { R, TC, drop, pick, seeded } from '../core/math.js';
 import { undim } from '../core/nightsigns.js';
 import { disableCollider, dropDyn, propsChanged } from '../core/physics.js';
 import { ACTORS } from '../core/state.js';
 import { SURF } from '../core/surface.js';
 import { PLANES } from '../core/textures.js';
-import { LAID, forget } from '../core/wreck.js';
+import { forget, retire } from '../core/wreck.js';
 import { P } from '../player/player.js';
 import { dropInstances, flushInstances } from './build.js';
 import { CORE, GRID, TAKEN, light } from './city.js';
@@ -219,19 +219,9 @@ function signal(x, z, sx, sz, q) {
     () => {
       bc(x, 1.6, z, 0.12, 3.2, 0.12, 0x5b6068);
       bc(x, 3.5, z, 0.34, 1.05, 0.34, 0x1b1b1b);
-      const lamps = [2, 1, 0].map((i, k) => {
-        const e = bc(
-          x + fx * 0.18,
-          3.82 - k * 0.32,
-          z + fz * 0.18,
-          fx ? 0.03 : 0.2,
-          0.2,
-          fz ? 0.03 : 0.2,
-          LAMP_OFF[i],
-          'b',
-        );
-        return [i, e];
-      });
+      const lamps = LAMP_OFF.map((c, i) =>
+        bc(x + fx * 0.18, 3.18 + i * 0.32, z + fz * 0.18, fx ? 0.03 : 0.2, 0.2, fz ? 0.03 : 0.2, c, 'b'),
+      );
       q.signals.push({ axis, lamps, on: -1 });
       col(x - 0.1, x + 0.1, 0, 3.6, z - 0.1, z + 0.1);
     },
@@ -244,11 +234,11 @@ function updSignals() {
       const on = light(s.axis);
       if (on === s.on) continue;
       s.on = on;
-      for (const [i, e] of s.lamps) {
-        if (e.gone || !e.im) continue;
+      s.lamps.forEach((e, i) => {
+        if (e.gone || !e.im) return;
         e.im.setColorAt(e.ij, TC.setHex((i === on ? LAMP_ON : LAMP_OFF)[i]));
         e.im.instanceColor.needsUpdate = true;
-      }
+      });
     }
 }
 
@@ -279,15 +269,9 @@ function build(key, qx, qz) {
 }
 /** A prop that was destroyed on an earlier visit. */
 function erase(r) {
-  r.dead = 1;
+  retire(r);
   for (const [, e] of r.parts) e.gone = true;
-  for (const ci of r.cis) disableCollider(ci);
   for (const s of r.signs || []) s.visible = false;
-  for (const l of r.lamps || []) drop(LAMP_POSTS, l);
-}
-function drop(list, o) {
-  const i = list.indexOf(o);
-  if (i >= 0) list.splice(i, 1);
 }
 function unload(q) {
   CITY.quarters.delete(q.key);
@@ -295,7 +279,7 @@ function unload(q) {
   if (q.meshes) dropInstances(q.meshes);
   const gone = CITY.wrecked.get(q.key) || new Set();
   for (const r of q.props) {
-    if (r.dead || r.dyn || LAID.has(r)) gone.add(r.nth);
+    if (r.dead || r.dyn || r.fell) gone.add(r.nth);
     forget(r);
     dropDyn(r);
     r.dead = 1;
@@ -323,6 +307,9 @@ function unload(q) {
 function flush(q) {
   q.meshes = flushInstances(q.batch, true);
   for (const s of q.signals) s.on = -1;
+  const x = GRID.x + q.qx * QX,
+    z = GRID.z + q.qz * QZ;
+  q.batch.area = [x - 1, x + QX + 1, z - 1, z + QZ + 1];
   BATCHES.push(q.batch);
   cullChanged();
 }
@@ -335,14 +322,13 @@ function gap(qx, qz) {
 let pending = null,
   tick = 0;
 /** One step of work: draw a quarter that was laid out, else lay out the nearest missing one, else unload one. */
-function step() {
+function step(r = radius()) {
   if (pending) {
     flush(pending);
     pending = null;
     return true;
   }
-  const r = radius(),
-    cx = Math.floor((P.x - GRID.x) / QX),
+  const cx = Math.floor((P.x - GRID.x) / QX),
     cz = Math.floor((P.z - GRID.z) / QZ);
   let best = null,
     near = r;
@@ -371,9 +357,9 @@ function updStream() {
   if (CITY.busy || tick % 10 === 0) CITY.busy = step() ? 1 : 0;
   if (tick % 12 === 0) updSignals();
 }
-/** Before the first frame: everything around the starting point at once. */
+/** Before the first frame: what you can see from the starting point; the rest follows while you play. */
 function initStream() {
-  while (step());
+  while (step(60));
   updSignals();
 }
 

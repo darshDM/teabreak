@@ -3,8 +3,9 @@
 import * as THREE from 'three';
 import { LAMP_POSTS } from './batch.js';
 import { debris } from './debris.js';
+import { clamp, drop } from './math.js';
 import { emit } from './particles.js';
-import { disableCollider, dropDyn, launchProp, makeDyn, meshOf } from './physics.js';
+import { MESHED, disableCollider, dropDyn, hitBox, launchProp, makeDyn, meshOf } from './physics.js';
 import { relieve } from './score.js';
 import { sfx } from './sfx.js';
 import { SURF } from './surface.js';
@@ -14,8 +15,6 @@ import { toast } from '../ui/hud.js';
 const POWER = { punch: 1, slap: 0.6, shot: 1, throw: 0.7 };
 const ROCK = new Set(), // things swaying from a hit
   FALLS = []; // things toppling over
-/** Fallen lamp posts, trees...: lying there, still good for a kick. */
-export const LAID = new Set();
 const rnd = (a) => (Math.random() - 0.5) * a;
 const _v = new THREE.Vector3(),
   _w = new THREE.Vector3(),
@@ -50,10 +49,6 @@ export function hitThing(r, dir, kind, point) {
   relieve(5, r.value);
   if (r.name) toast(DONE[(Math.random() * DONE.length) | 0].replace('*', r.name));
   ROCK.delete(r);
-  for (const l of r.lamps || []) {
-    const i = LAMP_POSTS.indexOf(l);
-    if (i >= 0) LAMP_POSTS.splice(i, 1);
-  }
   if (r.end === 'topple') topple(r, g, dir);
   else if (r.end === 'tumble') tumble(r, g, dir, at);
   else burst(r, g, dir);
@@ -65,12 +60,16 @@ const DONE = [
   '* ki toh band baj gayi!',
 ];
 
-/** Where a fist lands when nobody says so: the side of the thing that faces you. */
-function nearest(r, dir) {
-  const a = r.dyn && r.dyn.body.aabb,
-    lo = a ? a.lowerBound.toArray() : r.lo,
-    hi = a ? a.upperBound.toArray() : r.hi;
-  return [P.x, P.y + 1.5, P.z].map((v, i) => Math.max(lo[i], Math.min(hi[i], v + dir[i] * 0.9)));
+/** The spot on a thing your hand would reach: a point `reach` in front of your eyes, moved into its box. */
+export function nearest(r, dir, reach = 0.9) {
+  const [lo, hi] = hitBox(r);
+  return [P.x, P.y + 1.5, P.z].map((v, i) => clamp(v + dir[i] * reach, lo[i], hi[i]));
+}
+/** It no longer stands in the way or gives light. */
+export function retire(r) {
+  r.dead = 1;
+  for (const ci of r.cis) disableCollider(ci);
+  for (const l of r.lamps || []) drop(LAMP_POSTS, l);
 }
 /** Push the nearest parts in and knock them crooked. */
 function dent(r, g, at, dir, kind) {
@@ -192,17 +191,16 @@ function burst(r, g, dir) {
   if (r.fx === 'metal') sfx.metalBang(at, 1.4);
   if (r.kind === 'tank') debris.spill(at.x, 0, at.z, { radius: 2.2, height: 2 });
   if (r.fx === 'leaf') leaves(at.x, at.y, at.z, 30);
-  for (const ci of r.cis) disableCollider(ci);
+  retire(r);
   dropDyn(r);
   P.shake = Math.max(P.shake || 0, 0.05);
-  r.dead = 1;
   if (!r.vehicle) {
     g.visible = false;
     g.userData.gone = true;
   }
 }
 function topple(r, g, dir) {
-  for (const ci of r.cis) disableCollider(ci);
+  retire(r);
   const l = Math.hypot(dir[0], dir[2]) || 1;
   FALLS.push({
     r,
@@ -218,7 +216,6 @@ function topple(r, g, dir) {
   });
   FALLS[FALLS.length - 1].off.subVectors(g.position, FALLS[FALLS.length - 1].foot);
   sfx.crunch([r.x, 1, r.z], 1.8);
-  r.dead = 1;
   if (r.onFall) r.onFall();
 }
 const LYING = Math.PI / 2 - 0.05;
@@ -270,7 +267,7 @@ export function updWreck(dt) {
     r.hi = box.max.toArray();
     r.hi[1] = Math.min(r.hi[1], 1.2);
     [r.x, r.y, r.z] = [(r.lo[0] + r.hi[0]) / 2, 0.4, (r.lo[2] + r.hi[2]) / 2];
-    LAID.add(r);
+    r.fell = 1;
   }
 }
 function landed({ r, g, foot, off, axis }) {
@@ -293,7 +290,7 @@ function landed({ r, g, foot, off, axis }) {
 /** Forget a prop whose block is unloaded. */
 export function forget(r) {
   ROCK.delete(r);
-  LAID.delete(r);
+  MESHED.delete(r);
   const i = FALLS.findIndex((f) => f.r === r);
   if (i >= 0) FALLS.splice(i, 1);
 }

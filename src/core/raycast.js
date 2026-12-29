@@ -1,9 +1,9 @@
 // Bullet ray against everything: static boxes, glass, people, props, vehicles, entities, ragdolls.
+import { hittable } from './actors.js';
 import { BATCHES } from './batch.js';
-import { DYN, RAGS } from './physics.js';
+import { DYN, MESHED, RAGS } from './physics.js';
 import { pickEntity } from './registry.js';
 import { ACTORS } from './state.js';
-import { LAID } from './wreck.js';
 import { LIFE } from '../world/street-life.js';
 
 let axis = 0;
@@ -12,15 +12,15 @@ function slab(o, d, x0, y0, z0, x1, y1, z1) {
   let t0 = 0,
     t1 = Infinity,
     a = -1;
-  const lo = [x0, y0, z0],
-    hi = [x1, y1, z1];
   for (let i = 0; i < 3; i++) {
+    const lo = i ? (i > 1 ? z0 : y0) : x0, // (no arrays: this runs for every box in the city)
+      hi = i ? (i > 1 ? z1 : y1) : x1;
     if (Math.abs(d[i]) < 1e-7) {
-      if (o[i] < lo[i] || o[i] > hi[i]) return Infinity;
+      if (o[i] < lo || o[i] > hi) return Infinity;
       continue;
     }
-    let p = (lo[i] - o[i]) / d[i],
-      q = (hi[i] - o[i]) / d[i];
+    let p = (lo - o[i]) / d[i],
+      q = (hi - o[i]) / d[i];
     if (p > q) [p, q] = [q, p];
     if (p > t0) {
       t0 = p;
@@ -33,9 +33,11 @@ function slab(o, d, x0, y0, z0, x1, y1, z1) {
   return a < 0 ? Infinity : t0; // started inside: ignore
 }
 function sphere(o, d, x, y, z, r) {
-  const v = [x - o[0], y - o[1], z - o[2]],
-    b = v[0] * d[0] + v[1] * d[1] + v[2] * d[2],
-    c = v[0] ** 2 + v[1] ** 2 + v[2] ** 2 - b * b;
+  const vx = x - o[0],
+    vy = y - o[1],
+    vz = z - o[2],
+    b = vx * d[0] + vy * d[1] + vz * d[2],
+    c = vx * vx + vy * vy + vz * vz - b * b;
   return b < 0 || c > r * r ? Infinity : b - Math.sqrt(r * r - c);
 }
 const BODY = [
@@ -46,7 +48,7 @@ const BODY = [
   [0.2, 0.22],
 ];
 /** Nearest standing person on the ray: { t, who }. */
-export function rayPerson(o, d, far) {
+export function rayPerson(o, d, far, among = ACTORS) {
   let t = far,
     who = null;
   const test = (x, b, z, seat, w) => {
@@ -59,8 +61,7 @@ export function rayPerson(o, d, far) {
       }
     }
   };
-  for (const a of ACTORS)
-    if (a.on && !a.ride && (a.st === 'ok' || a.st === 'hit')) test(a.x, a.b, a.z, a.seat, a);
+  for (const a of among) if (hittable(a)) test(a.x, a.b, a.z, a.seat, a);
   return who ? { t, who } : null;
 }
 /**
@@ -74,7 +75,7 @@ export function castBullet(o, d, far = 140, vec) {
   const take = (type, t, extra) => {
     if (t < best.t) best = { type, t, axis, ...extra };
   };
-  for (const e of boxes('l', 'b')) {
+  for (const e of boxes(o, d, 'l', 'b')) {
     if (e.gone || e.far || e.rot) continue;
     const hx = e[3] / 2,
       hy = e[4] / 2,
@@ -109,8 +110,9 @@ export function castBullet(o, d, far = 140, vec) {
         },
       );
   }
-  for (const r of LAID)
-    if (!r.dead) take('prop', slab(o, d, ...r.lo, ...r.hi), { target: r, color: r.parts[0]?.[1][6] });
+  for (const r of MESHED)
+    if (!r.dead && !r.dyn)
+      take('prop', slab(o, d, ...r.lo, ...r.hi), { target: r, color: r.parts[0]?.[1][6] });
   if (d[1] < 0) take('wall', -o[1] / d[1], { color: 0x5f8a45 }); // the ground
   for (const rg of RAGS)
     for (const n in rg.bodies) {
@@ -123,7 +125,7 @@ export function castBullet(o, d, far = 140, vec) {
   if (ent && ent.distance < best.t)
     best = { type: 'entity', t: ent.distance, target: ent.self, point: ent.point };
   // panes in front of the target: the bullet goes through and leaves a star
-  for (const e of boxes('g')) {
+  for (const e of boxes(o, d, 'g')) {
     if (e.gone) continue;
     const t = slab(
       o,
@@ -142,8 +144,14 @@ export function castBullet(o, d, far = 140, vec) {
   best.normal = face(d, best.axis ?? 1);
   return best;
 }
-function* boxes(...ks) {
-  for (const b of BATCHES) for (const k of ks) yield* b[k];
+/** All static boxes of these batches in the blocks the ray passes through. */
+function* boxes(o, d, ...ks) {
+  for (const b of BATCHES) {
+    const a = b.area; // [x0, x1, z0, z1] of a streamed block
+    if (a && slab(o, d, a[0], -1, a[2], a[1], 60, a[3]) === Infinity && !within(o, a)) continue;
+    for (const k of ks) yield* b[k];
+  }
 }
+const within = (o, a) => o[0] > a[0] && o[0] < a[1] && o[2] > a[2] && o[2] < a[3];
 const at = (o, d, t) => ({ x: o[0] + d[0] * t, y: o[1] + d[1] * t, z: o[2] + d[2] * t });
 const face = (d, a) => [0, 1, 2].map((i) => (i === a ? -Math.sign(d[i]) : 0));

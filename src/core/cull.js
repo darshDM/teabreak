@@ -60,9 +60,11 @@ export function updCull(dt) {
   const near = Q.detail ? 26 : 16;
   for (const l of LODS)
     l.im.geometry = l.box.distanceToPoint(c) > near || (l.indoor && !inside) ? l.lo : l.hi;
-  const fine = Q.detail ? 11 : 6;
-  for (const a of ACTORS)
-    present(a, a.st === 'rag' || seen(a.x, a.b, a.z, 0.95), Math.hypot(a.x - c.x, a.z - c.z) < fine);
+  const [fine, crowd] = Q.detail ? [11, 55] : [6, 36];
+  for (const a of ACTORS) {
+    const d = Math.hypot(a.x - c.x, a.z - c.z);
+    present(a, a.st === 'rag' || (d < crowd && seen(a.x, a.b, a.z, 0.95)), d < fine, d < Q.reach);
+  }
   for (const f of FLOOR_CHUNKS) {
     const d = Math.abs(f.floor - floor);
     show(f.im, !inside || onStairs || d === 0 || (d === 1 && f.solid)); // d 1: the slab above you

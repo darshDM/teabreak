@@ -158,7 +158,9 @@ function flushInstances(batch, whole) {
     im.castShadow = mat === 'l' && !far && !at.endsWith('flat');
     const floor = /^f(\d)$/.exec(at);
     if (shape !== 'box') {
-      const lo = new THREE.BufferGeometry().copy(FAR_SHAPE[shape]);
+      const lo = new THREE.BufferGeometry(); // shares the shape's buffers
+      for (const k of ['position', 'normal', 'uv']) lo.setAttribute(k, FAR_SHAPE[shape].attributes[k]);
+      lo.setIndex(FAR_SHAPE[shape].index);
       lo.setAttribute('aKind', aKind);
       lo.boundingSphere = im.geometry.boundingSphere;
       LODS.push({ im, hi: im.geometry, lo, box, indoor: !!floor });

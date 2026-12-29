@@ -173,6 +173,13 @@ function impactSound(e) {
     s2.start();
   } catch (_) {}
 }
+/** Props that have meshes of their own (dented, flying or lying about) instead of static boxes. */
+const MESHED = new Set();
+/** The box fists and bullets go for, wherever the thing is now: [low corner, high corner]. */
+function hitBox(r) {
+  const a = r.dyn && r.dyn.body.aabb;
+  return a ? [a.lowerBound.toArray(), a.upperBound.toArray()] : [r.lo, r.hi];
+}
 const SHAPE = { box: UB, round: ROUND, soft: SOFT, blob: BLOB, cyl: CYL };
 /** One mesh from a model part (see core/clump.js for the format). Drawn through core/autobatch.js. */
 function part(g, [shape, x, y, z, w, h, d, c, kind, rot]) {
@@ -192,10 +199,10 @@ function hide(e) {
 /** Swap the static copy of a prop for meshes of its own (once). The group's origin is the prop's centre. */
 function meshOf(r) {
   if (r.mesh) return r.mesh;
+  MESHED.add(r);
   const g = (r.mesh = new THREE.Group());
   scene.add(g);
   g.position.set(r.x, r.y, r.z);
-  const dirty = new Set();
   for (const [k, e] of r.parts) {
     const m = part(g, [
       e.shape || 'box',
@@ -211,13 +218,8 @@ function meshOf(r) {
     ]);
     if (k === 'b') m.material = matc(e[6], true);
     if (k === 'g') m.material = glassM;
-    e.gone = true; // bullets no longer see the static copy
-    if (e.im) {
-      e.im.setMatrixAt(e.ij, ZM);
-      dirty.add(e.im);
-    }
+    hide(e);
   }
-  for (const im of dirty) im.instanceMatrix.needsUpdate = true;
   for (const s of r.signs || []) {
     s.position.sub(g.position);
     s.visible = true;
@@ -411,12 +413,14 @@ function stepPhys(dt) {
 
 export {
   DYN,
+  MESHED,
   PW,
   RAGS,
   YOU,
   disableCollider,
   dropDyn,
   hide,
+  hitBox,
   impactSound,
   launchProp,
   makeDyn,

@@ -3,6 +3,7 @@
 // and get back up, and nobody on the never-hittable list (vendors, tapri gang) can be hit.
 import * as THREE from 'three';
 import { clump } from '../core/clump.js';
+import { hittable } from '../core/actors.js';
 import { attack, strikePerson } from '../core/combat.js';
 import { hurt } from '../core/damage.js';
 import { ENV } from '../core/env.js';
@@ -15,7 +16,7 @@ import { castBullet, rayPerson } from '../core/raycast.js';
 import { floorUnder } from '../core/collision.js';
 import { relieve } from '../core/score.js';
 import { sfx } from '../core/sfx.js';
-import { state } from '../core/state.js';
+import { ACTORS, state } from '../core/state.js';
 import { SURF } from '../core/surface.js';
 import { coarse } from '../core/view.js';
 import { DLG } from '../ui/dialogue.js';
@@ -338,6 +339,14 @@ function assist(o, d) {
   if (rayPerson(o, d.toArray(), 60)) return d;
   let best = null,
     bc = Math.cos(0.055);
+  // the few people near the crosshair at all
+  const some = ACTORS.filter((a) => {
+    if (!hittable(a)) return false;
+    const v = new THREE.Vector3(a.x - o[0], a.b + 1 - o[1], a.z - o[2]),
+      l = v.length();
+    return l < 45 && v.dot(d) > l * Math.cos(0.06 + 1.1 / l);
+  });
+  if (!some.length) return d;
   const right = new THREE.Vector3(1, 0, 0).applyQuaternion(cam.quaternion),
     up = new THREE.Vector3(0, 1, 0).applyQuaternion(cam.quaternion);
   for (let i = 0; i < 24; i++) {
@@ -348,7 +357,7 @@ function assist(o, d) {
         .addScaledVector(right, Math.cos(a) * r)
         .addScaledVector(up, Math.sin(a) * r)
         .normalize();
-    const p = rayPerson(o, e.toArray(), 45);
+    const p = rayPerson(o, e.toArray(), 45, some);
     if (p && !p.who.noHit && e.dot(d) > bc) {
       bc = e.dot(d);
       best = e;
