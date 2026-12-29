@@ -1,6 +1,6 @@
 // Khanna sir, delivery manager, Floor 2 cabin. Reference template for a `person` entity:
 // ctx.people.actor() makes the animated body; core combat already does hit / knock-down / ragdoll
-// and his voice lines (data/reactions.js 'boss'). The entity adds behaviour in update().
+// and his lines (data/reactions.js 'boss'). The entity adds behaviour in update().
 //
 // Moods (ticket T06), only while core has him standing (actor.st === 'ok'):
 //   normal  walks up to you in his cabin for a "quick sync"
@@ -53,7 +53,7 @@ export default defineEntity({
       },
       hp: self.def.hp,
     });
-    a.boss = true; // core uses this for his voice lines and a shorter ragdoll
+    a.boss = true; // core uses this for his lines and a shorter ragdoll
     ctx.people.setBoss(a);
     const pt = (n) => ctx.anchor(n);
     const cabin = pt('office.f2.cabin');

@@ -2,12 +2,11 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { impactEntity } from './damage.js';
-import { B } from './batch.js';
 import { PROPLIST, PST, cols, forColsNear } from './builders.js';
 import { scene } from './engine.js';
-import { BLOB, CYL, ROUND, SOFT, gb, matc } from './mesh.js';
+import { BLOB, CYL, ROUND, SOFT, UB, gb, matc } from './mesh.js';
 import { endRag, follow } from './ragdoll.js';
-import { IM, state } from './state.js';
+import { state } from './state.js';
 import { glassM } from '../player/hands.js';
 import { P } from '../player/player.js';
 import { updThrown } from '../player/throwing.js';
@@ -78,7 +77,7 @@ let BYCI = null;
 /** Run into a loose static prop (its collider index): it comes alive and slides away. */
 function shove(ci, dx, dz, speed) {
   if (!PW) return false;
-  if (!BYCI) BYCI = new Map(PROPLIST.filter((r) => r.ci >= 0).map((r) => [r.ci, r]));
+  if (!BYCI) BYCI = new Map(PROPLIST.flatMap((r) => (r.hp ? [] : r.cis.map((ci) => [ci, r]))));
   const r = BYCI.get(ci);
   if (!r || r.dead || r.sitter) return false;
   const d = makeDyn(r);
@@ -174,39 +173,56 @@ function impactSound(e) {
     s2.start();
   } catch (_) {}
 }
-function meshFromProp(r) {
-  const g = new THREE.Group();
+const SHAPE = { box: UB, round: ROUND, soft: SOFT, blob: BLOB, cyl: CYL };
+/** One mesh from a model part (see core/clump.js for the format). Drawn through core/autobatch.js. */
+function part(g, [shape, x, y, z, w, h, d, c, kind, rot]) {
+  const m = gb(g, x, y, z, w || 0.002, h || 0.002, d || 0.002, c);
+  if (shape !== 'box') m.geometry = SHAPE[shape];
+  m.material = matc(c, false, kind, shape !== 'box');
+  if (rot) m.rotation.set(rot[0], rot[1], rot[2], 'YXZ');
+  return m;
+}
+/** Stop drawing one static box. */
+function hide(e) {
+  e.gone = true;
+  if (!e.im) return;
+  e.im.setMatrixAt(e.ij, ZM);
+  e.im.instanceMatrix.needsUpdate = true;
+}
+/** Swap the static copy of a prop for meshes of its own (once). The group's origin is the prop's centre. */
+function meshOf(r) {
+  if (r.mesh) return r.mesh;
+  const g = (r.mesh = new THREE.Group());
   scene.add(g);
-  for (const [k, a, b2] of [
-    ['l', r.l0, r.l1],
-    ['b', r.b0, r.b1],
-    ['g', r.g0, r.g1],
-  ])
-    for (let i = a; i < b2; i++) {
-      const e = B[k][i];
-      const m = gb(
-        g,
-        e[0] - r.x,
-        e[1] - r.y,
-        e[2] - r.z,
-        e[3] || 0.002,
-        e[4] || 0.002,
-        e[5] || 0.002,
-        e[6],
-        k == 'b',
-      );
-      if (k == 'g') {
-        m.material = glassM;
-      }
-      if (e.shape) {
-        m.geometry = { round: ROUND, soft: SOFT, blob: BLOB, cyl: CYL }[e.shape];
-        m.material = matc(e[6], false, e.kind, true);
-        if (e.rot) m.rotation.set(e.rot[0], e.rot[1], e.rot[2], 'YXZ');
-      }
-      e.gone = true; // bullets no longer see the static copy
-      IM[k] && IM[k].setMatrixAt(i, ZM);
+  g.position.set(r.x, r.y, r.z);
+  const dirty = new Set();
+  for (const [k, e] of r.parts) {
+    const m = part(g, [
+      e.shape || 'box',
+      e[0] - r.x,
+      e[1] - r.y,
+      e[2] - r.z,
+      e[3],
+      e[4],
+      e[5],
+      e[6],
+      e.kind,
+      e.rot,
+    ]);
+    if (k === 'b') m.material = matc(e[6], true);
+    if (k === 'g') m.material = glassM;
+    e.gone = true; // bullets no longer see the static copy
+    if (e.im) {
+      e.im.setMatrixAt(e.ij, ZM);
+      dirty.add(e.im);
     }
-  for (const k of ['l', 'b', 'g']) if (IM[k]) IM[k].instanceMatrix.needsUpdate = true;
+  }
+  for (const im of dirty) im.instanceMatrix.needsUpdate = true;
+  for (const s of r.signs || []) {
+    s.position.sub(g.position);
+    s.visible = true;
+    g.add(s);
+  }
   if (state.SCRG && r.s1 > r.s0) {
     const pa = state.SCRG.attributes.position;
     for (let i = r.s0; i < r.s1; i++)
@@ -256,38 +272,25 @@ function strikeImpulse(kind, m) {
   const [mf, vf] = STRIKE[kind] || STRIKE.punch;
   return m * ((1.4 * mf * vf) / (mf + m));
 }
+/** Give a prop a body of its own: from now on it moves. */
 function makeDyn(r) {
   if (r.dyn) return r.dyn;
-  if (!PW) return null;
-  if (r.ci >= 0) {
-    cols[r.ci][2] = -99;
-    cols[r.ci][3] = -98;
-  }
-  const mesh = meshFromProp(r);
-  const he = new CANNON.Vec3(
-    Math.max(0.012, (r.mx[0] - r.mn[0]) / 2),
-    Math.max(0.012, (r.mx[1] - r.mn[1]) / 2),
-    Math.max(0.012, (r.mx[2] - r.mn[2]) / 2),
+  if (!PW || r.dead) return null;
+  for (const ci of r.cis) disableCollider(ci);
+  const mesh = meshOf(r);
+  const body = new CANNON.Body({ mass: r.mass, material: pmat(r.kind) });
+  body.addShape(
+    new CANNON.Box(new CANNON.Vec3(...[0, 1, 2].map((j) => Math.max(0.012, (r.mx[j] - r.mn[j]) / 2)))),
   );
-  const body = new CANNON.Body({
-    mass: r.mass,
-    material: pmat(r.kind),
-  });
-  body.addShape(new CANNON.Box(he));
   body.position.set(r.x, r.y + 0.002, r.z);
   body.linearDamping = 0.01;
-  body.angularDamping = 0.05;
+  body.angularDamping = r.hpMax ? 0.25 : 0.05;
   body.sleepSpeedLimit = 0.15;
   body.sleepTimeLimit = 0.6;
   body.addEventListener('collide', impactSound);
   PW.addBody(body);
   statics(r.x, r.b, r.z);
-  const d = {
-    body,
-    mesh,
-    r,
-    t: 0,
-  };
+  const d = { body, mesh, r };
   r.dyn = d;
   DYN.push(d);
   if (DYN.length > 40) {
@@ -297,6 +300,14 @@ function makeDyn(r) {
     old.r.dead = 1;
   }
   return d;
+}
+/** Take a prop's body away (it broke up, or its block is unloaded). */
+function dropDyn(r) {
+  const i = r.dyn ? DYN.indexOf(r.dyn) : -1;
+  if (i < 0) return;
+  PW.removeBody(r.dyn.body);
+  DYN.splice(i, 1);
+  r.dyn = null;
 }
 function launchProp(r, dir, kind, scale = 1) {
   const d = makeDyn(r);
@@ -312,11 +323,17 @@ function launchProp(r, dir, kind, scale = 1) {
   hp.x = c.x + Math.max(-lim, Math.min(lim, hp.x - c.x));
   hp.y = c.y + Math.max(-lim, Math.min(lim, hp.y - c.y));
   hp.z = c.z + Math.max(-lim, Math.min(lim, hp.z - c.z));
-  const J = strikeImpulse(kind, b.mass) * scale;
-  b.applyImpulse(new CANNON.Vec3(dir[0] * J, dir[1] * J + J * 0.08, dir[2] * J), hp);
+  // big things are cartoon-light: a punch still sends a car rocking across the road
+  const J =
+    b.mass > 30 ? b.mass * (kind === 'shot' ? 1.3 : 1.9) * scale : strikeImpulse(kind, b.mass) * scale;
+  b.applyImpulse(new CANNON.Vec3(dir[0] * J, dir[1] * J + J * (b.mass > 30 ? 0.7 : 0.08), dir[2] * J), hp);
 }
 
 let PGRID = null;
+/** Props came or went (world/stream.js): look-ups are built again when next needed. */
+function propsChanged() {
+  PGRID = BYCI = null;
+}
 function propGrid() {
   PGRID = new Map();
   PROPLIST.forEach((r) => {
@@ -334,7 +351,7 @@ function wakeNear(q, rad) {
       const L2 = PGRID.get(lv + '|' + (gx + a) + '|' + (gz + b2));
       if (!L2) continue;
       for (const r of L2) {
-        if (r.dyn || r.dead) continue;
+        if (r.dyn || r.dead || r.hp) continue; // heavy things stand their ground
         if (
           q.x > r.mn[0] - rad &&
           q.x < r.mx[0] + rad &&
@@ -398,10 +415,16 @@ export {
   RAGS,
   YOU,
   disableCollider,
+  dropDyn,
+  hide,
   impactSound,
   launchProp,
+  makeDyn,
+  meshOf,
+  part,
   physInit,
   pmat,
+  propsChanged,
   shove,
   statics,
   stepPhys,

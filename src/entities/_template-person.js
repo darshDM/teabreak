@@ -1,6 +1,6 @@
 // __NAME__ (ticket __TICKET__). Copied from src/entities/_template-person.js by `npm run new-entity`.
 // Core combat already does hit / knock-down / ragdoll for actors. Read docs/ENTITY_GUIDE.md first.
-// Tone: slapstick only. Animals, the chaiwala and the tapri gang are never hittable (noHit).
+// Tone: slapstick only. The chaiwala, street vendors and the tapri gang are never hittable (noHit).
 import { defineEntity } from '../../core/entity.js';
 
 export default defineEntity({
@@ -23,7 +23,7 @@ export default defineEntity({
   },
 
   onHit(ctx, self, hit) {
-    // ctx.hud.pop(self.data.actor, 'Arre!'); // a new line (text only; voice clips come later)
+    // ctx.hud.pop(self.data.actor, 'Arre!'); // a new line
   },
 
   update(ctx, self, dt) {

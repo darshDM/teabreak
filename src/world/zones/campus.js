@@ -4,7 +4,7 @@
 // Static massing only: interactive things (barrier arm, boss's car, tables...) are entities that
 // spawn at the anchors below. See docs/CITY_PLAN.md.
 import { defineAnchors } from '../../core/anchors.js';
-import { bc, box, col } from '../../core/builders.js';
+import { bc, box, col, loose } from '../../core/builders.js';
 import { place, sign } from '../../core/textures.js';
 import { PROPS, car } from '../props.js';
 import { GLASS, STEEL } from '../palette.js';
@@ -67,13 +67,21 @@ function gate() {
   place(sign('SECURITY', 1.4, 0.3, '#7a1f1f', '#ffffff'), cx - 1.13, 2.2, cz, -Math.PI / 2);
   col(cx - 1.1, cx + 1.1, 0, 2.6, cz - 1.1, cz + 1.1);
   // his plastic chair and register desk outside the window
-  bc(20.1, 0.42, 16.3, 0.45, 0.05, 0.45, 0x2563eb);
-  bc(20.1, 0.7, 16.08, 0.45, 0.5, 0.05, 0x2563eb);
-  bc(20.1, 0.2, 16.3, 0.4, 0.4, 0.4, 0x1e40af);
-  bc(20.25, 0.75, 17.6, 0.5, 0.06, 0.9, 0x8a6a48);
-  bc(20.25, 0.37, 17.6, 0.06, 0.74, 0.8, 0x6b4a2f);
-  bc(20.25, 0.79, 17.6, 0.3, 0.02, 0.4, 0xf5f5f5); // visitor register
-  col(19.9, 20.5, 0, 0.8, 17.1, 18.1);
+  loose(
+    'stool',
+    () => {
+      bc(20.1, 0.42, 16.3, 0.45, 0.05, 0.45, 0x2563eb);
+      bc(20.1, 0.7, 16.08, 0.45, 0.5, 0.05, 0x2563eb);
+      bc(20.1, 0.2, 16.3, 0.4, 0.4, 0.4, 0x1e40af);
+    },
+    { value: 700 },
+  );
+  loose('desk', () => {
+    bc(20.25, 0.75, 17.6, 0.5, 0.06, 0.9, 0x8a6a48);
+    bc(20.25, 0.37, 17.6, 0.06, 0.74, 0.8, 0x6b4a2f);
+    bc(20.25, 0.79, 17.6, 0.3, 0.02, 0.4, 0xf5f5f5); // visitor register
+    col(19.9, 20.5, 0, 0.8, 17.1, 18.1);
+  });
 }
 
 function parking() {
@@ -135,10 +143,18 @@ function canteen() {
   box(-10.4, 0, -18.25, -3.6, 1.0, -17.55, 0x8a6a48);
   box(-10.5, 1.0, -18.3, -3.5, 1.05, -17.5, 0xd1d5db);
   col(-10.5, -3.5, 0, 1.1, -18.3, -17.5);
-  bc(-9.6, 1.35, -17.9, 0.45, 0.6, 0.45, STEEL); // tea urn
-  bc(-9.6, 1.7, -17.9, 0.3, 0.1, 0.3, 0x111111);
+  loose(
+    'tiffin',
+    () => {
+      bc(-9.6, 1.35, -17.9, 0.45, 0.6, 0.45, STEEL); // tea urn
+      bc(-9.6, 1.7, -17.9, 0.3, 0.1, 0.3, 0x111111);
+    },
+    { mass: 9, value: 3500 },
+  );
   for (let i = 0; i < 4; i++)
-    bc(-8.2 + i * 0.5, 1.12, -17.8, 0.36, 0.1, 0.36, [0xf5c518, 0xe23b3b, 0xffffff, 0x10b981][i]); // food trays
+    loose('tiffin', () => {
+      bc(-8.2 + i * 0.5, 1.12, -17.8, 0.36, 0.1, 0.36, [0xf5c518, 0xe23b3b, 0xffffff, 0x10b981][i]); // food trays
+    });
   box(-10.8, 0, -20.3, -3.2, 2.6, -18.6, 0xe7e2d6); // kitchen box
   col(-10.8, -3.2, 0, 2.6, -20.3, -18.6);
   // tables with stools: canteen-table entities at campus.canteen.table-1..3 (they flip)
@@ -147,23 +163,33 @@ function canteen() {
 function smokingCorner() {
   box(4, 0, -18.8, 10, 0.034, -14.6, 0xc9b98a);
   for (let x = 4.2; x < 10; x += 0.6) bc(x, 0.04, -14.65, 0.35, 0.01, 0.1, 0xf5c518, 'b');
-  bc(4.3, 1.2, -15, 0.08, 2.4, 0.08, 0x5b6068);
-  place(sign('SMOKING ZONE', 1.2, 0.3, '#f5c518', '#111111'), 4.3, 2.2, -14.94, 0);
+  loose('board', () => {
+    bc(4.3, 1.2, -15, 0.08, 2.4, 0.08, 0x5b6068);
+    place(sign('SMOKING ZONE', 1.2, 0.3, '#f5c518', '#111111'), 4.3, 2.2, -14.94, 0);
+  });
   PROPS.bench(6, -17.6, 0, 1);
   PROPS.bench(8.6, -17.9, 0, 1);
-  bc(8, 0.45, -16.6, 0.35, 0.9, 0.35, 0x9aa0a6); // sand ashtray bin
-  bc(8, 0.92, -16.6, 0.3, 0.04, 0.3, 0xe8d9a8);
-  col(7.8, 8.2, 0, 0.95, -16.8, -16.4);
+  loose(
+    'bin',
+    () => {
+      bc(8, 0.45, -16.6, 0.35, 0.9, 0.35, 0x9aa0a6); // sand ashtray bin
+      bc(8, 0.92, -16.6, 0.3, 0.04, 0.3, 0xe8d9a8);
+      col(7.8, 8.2, 0, 0.95, -16.8, -16.4);
+    },
+    { mass: 12 },
+  );
   // overhead water tank on a stand
-  for (const [x, z] of [
-    [11.3, -19.2],
-    [12.7, -19.2],
-    [11.3, -17.8],
-    [12.7, -17.8],
-  ])
-    bc(x, 1.0, z, 0.12, 2, 0.12, STEEL);
-  bc(12, 2.7, -18.5, 1.6, 1.4, 1.6, 0x1f1f1f);
-  col(11.2, 12.8, 0, 3.4, -19.3, -17.7);
+  loose('tank', () => {
+    for (const [x, z] of [
+      [11.3, -19.2],
+      [12.7, -19.2],
+      [11.3, -17.8],
+      [12.7, -17.8],
+    ])
+      bc(x, 1.0, z, 0.12, 2, 0.12, STEEL);
+    bc(12, 2.7, -18.5, 1.6, 1.4, 1.6, 0x1f1f1f);
+    col(11.2, 12.8, 0, 3.4, -19.3, -17.7);
+  });
 }
 
 function buildCampus() {

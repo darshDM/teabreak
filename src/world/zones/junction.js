@@ -2,9 +2,9 @@
 // the market. Zebra crossings, stop lines, the traffic island for the cop, the bus stop, corner
 // buildings. Signals and the cop are entities (anchors below). See docs/CITY_PLAN.md.
 import { defineAnchors } from '../../core/anchors.js';
-import { bc, box, col, sf } from '../../core/builders.js';
+import { bc, box, col, loose, sf } from '../../core/builders.js';
 import { place, sign } from '../../core/textures.js';
-import { JX0, JX1, ROAD } from '../city.js';
+import { CORE, JX0, JX1, ROAD } from '../city.js';
 import { PROPS, apt, tree } from '../props.js';
 
 const ASPHALT = 0x4a4d52,
@@ -39,17 +39,17 @@ function zebraZ(z, x0, x1) {
 
 function buildJunction() {
   // cross road (north and south arms; the crossing square is the main road's asphalt)
-  box(JX0, 0, -66, JX1, 0.02, ROAD.z0, ASPHALT);
-  box(JX0, 0, ROAD.z1, JX1, 0.02, 100, ASPHALT);
-  for (let z = -64; z < 100; z += 5)
+  box(JX0, 0, CORE.z0, JX1, 0.02, ROAD.z0, ASPHALT);
+  box(JX0, 0, ROAD.z1, JX1, 0.02, CORE.z1, ASPHALT);
+  for (let z = CORE.z0 + 5; z < CORE.z1 - 4; z += 5)
     if (z < ROAD.z0 - 5 || z > ROAD.z1 + 4) bc(CX, 0.03, z, 0.18, 0.01, 2.2, WHITE);
   // footpaths along the cross road (the main road's footpaths stop at JX0 / JX1)
   for (const [x0, x1] of [
     [JX0 - FP, JX0],
     [JX1, JX1 + FP],
   ]) {
-    box(x0, 0, -66, x1, 0.03, ROAD.z0 - 0.5, 0xc9c5bd);
-    box(x0, 0, ROAD.z1, x1, 0.03, 100, 0xc9c5bd);
+    box(x0, 0, CORE.z0, x1, 0.03, ROAD.z0 - 0.5, 0xc9c5bd);
+    box(x0, 0, ROAD.z1, x1, 0.03, CORE.z1, 0xc9c5bd);
   }
   // corner footpaths where the two roads meet
   for (const [x0, x1] of [
@@ -72,9 +72,24 @@ function buildJunction() {
   bc(CX, 0.25, CZ, 1.6, 0.5, 1.6, 0xf5c518);
   for (let i = 0; i < 4; i++) bc(CX, 0.12 + i * 0.12, CZ, 1.62, 0.05, 1.62, i % 2 ? 0x111111 : 0xf5c518);
   sf(CX - 0.8, CX + 0.8, CZ - 0.8, CZ + 0.8, 0.5);
-  bc(CX + 0.6, 1.6, CZ - 0.6, 0.06, 2.2, 0.06, 0x6b7280);
-  for (let i = 0; i < 4; i++)
-    bc(CX + 0.6, 2.72 - i * 0.03, CZ - 0.6, 2.2 - i * 0.5, 0.06, 2.2 - i * 0.5, i % 2 ? 0xffffff : 0xd64545);
+  loose(
+    'play',
+    () => {
+      bc(CX + 0.6, 1.6, CZ - 0.6, 0.06, 2.2, 0.06, 0x6b7280);
+      for (let i = 0; i < 4; i++)
+        bc(
+          CX + 0.6,
+          2.72 - i * 0.03,
+          CZ - 0.6,
+          2.2 - i * 0.5,
+          0.06,
+          2.2 - i * 0.5,
+          i % 2 ? 0xffffff : 0xd64545,
+        );
+      col(CX + 0.5, CX + 0.7, 0.5, 2.6, CZ - 0.7, CZ - 0.5);
+    },
+    { hp: 1, hpMax: 1, value: 2500 },
+  );
   // cop booth on the north-east corner
   const bx = JX1 + 2.6,
     bz = 20.4;

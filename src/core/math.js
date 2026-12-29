@@ -10,6 +10,16 @@ const R = () => {
   t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
   return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
 };
+/** Run fn with its own seed; the layout sequence outside carries on undisturbed. */
+function seeded(s, fn) {
+  const was = seed;
+  seed = s;
+  try {
+    fn();
+  } finally {
+    seed = was;
+  }
+}
 const pick = (a) => a[Math.floor(R() * a.length)];
 const TC = new THREE.Color();
 const vary = (h, a = 0.06) => {
@@ -24,4 +34,4 @@ const vary = (h, a = 0.06) => {
 
 const lerp = (a, b, t) => a + (b - a) * t;
 
-export { R, TC, lerp, pick, vary };
+export { R, TC, lerp, pick, seeded, vary };

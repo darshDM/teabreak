@@ -1,17 +1,18 @@
 // Main street zone: the road, footpaths, side apartments and society walls, carts, the chai tapri.
 import { LAMP_POSTS, bc, box, drum, shaped } from '../../core/batch.js';
-import { col, sf } from '../../core/builders.js';
+import { col, loose, sf } from '../../core/builders.js';
 import { R, pick } from '../../core/math.js';
 import { SMOKERS, STEAMS, state } from '../../core/state.js';
+import { hide } from '../../core/physics.js';
 import { SURF } from '../../core/surface.js';
 import { place, sign } from '../../core/textures.js';
 import { TALK } from '../../data/dialogue.js';
 import { CHAI, DARK, GLASS, STEEL, WOOD } from '../palette.js';
 import { handAt, npc, standing, tag } from '../people.js';
-import { JX0, JX1 } from '../city.js';
+import { CORE, JX0, JX1 } from '../city.js';
 import { PROPS, apt, auto, car, palm, scooter, tree } from '../props.js';
 
-/** Hazy towers around the neighbourhood (one draw call, no colliders: far outside the bounds). */
+/** Hazy towers around the neighbourhood (one draw call; it keeps its distance: core/cull.js). */
 function skyline() {
   const C = [0xc9beb0, 0xb9b4ae, 0xa9b4bd, 0xcdb8a2, 0x9fa8b0, 0xd6cdbf];
   for (let i = 0; i < 64; i++) {
@@ -20,52 +21,61 @@ function skyline() {
       return v - Math.floor(v);
     };
     const a = (i / 64) * Math.PI * 2 + r(1) * 0.08,
-      d = 135 + r(2) * 150,
-      h = Math.round(5 + r(3) * r(4) * 22 + (d > 220 ? 6 : 0)) * 3,
+      d = 190 + r(2) * 130,
+      h = Math.round(5 + r(3) * r(4) * 22 + (d > 250 ? 6 : 0)) * 3,
       e = bc(Math.cos(a) * d, h / 2, Math.sin(a) * d, 13 + r(5) * 14, h, 13 + r(6) * 14, C[i % 6]);
     e.kind = SURF.TOWER;
-    e.far = 1;
+    e.far = 'sky';
   }
 }
 function buildStreet() {
   // ----- outside: one office on a residential street -----
-  box(-420, -0.12, -420, 420, -0.01, 420, 0x5f8a45).kind = SURF.GRASS;
+  Object.assign(box(-420, -0.12, -420, 420, -0.01, 420, 0x5f8a45), { kind: SURF.GRASS, far: 'ground' });
   skyline();
-  sf(-1e3, 1e3, -1e3, 1e3, 0);
-  box(-100, 0, 24, 100, 0.02, 32, 0x4a4d52);
-  for (let x = -98; x < 100; x += 5) if (x < 50 || x > 70) bc(x, 0.03, 28, 2.2, 0.01, 0.18, 0xf4f1e8);
+  sf(-1e6, 1e6, -1e6, 1e6, 0);
+  // (the core's own stretch of road; the streamed city carries on from both ends: world/stream.js)
+  box(CORE.x0, 0, 24, CORE.x1, 0.02, 32, 0x4a4d52);
+  for (let x = CORE.x0 + 5; x < CORE.x1 - 4; x += 5)
+    if (x < 50 || x > 70) bc(x, 0.03, 28, 2.2, 0.01, 0.18, 0xf4f1e8);
   for (let z = 24.2; z < 31.8; z += 0.8)
     bc(9, 0.06, z + 0.2, 0.6, 0.08, 0.4, ((z * 1.25) | 0) % 2 ? 0xf5c518 : 0x222222);
   for (const [x0, x1] of [
-    [-100, JX0],
-    [JX1, 100],
+    [CORE.x0, JX0],
+    [JX1, CORE.x1],
   ]) {
     box(x0, 0, 19.5, x1, 0.03, 23.5, 0xc9c5bd);
     box(x0, 0, 32, x1, 0.03, 34.5, 0xc9c5bd);
     box(x0, 0, 34.5, x1, 0.025, 37.2, 0xb4ab9c);
   }
   box(-15.5, 0, 10, 15.5, 0.03, 19.5, 0x9c958a);
-  for (let x = -96; x < 96; x += 4) {
+  for (let x = -56; x < 96; x += 4) {
     const gap = Math.abs(x) < 3 || Math.abs(x + 9) < 3 || (x + 3 > JX0 - 2 && x - 1 < JX1 + 2);
     if (!gap) {
       bc(x + 1, 0.13, 28, 3.6, 0.26, 0.5, 0xe8e2d4);
       bc(x + 1, 0.27, 28, 3.4, 0.04, 0.3, 0x5f8f3a);
     }
   }
-  sf(-100, JX0 - 2, 27.75, 28.25, 0.26);
+  sf(-56, JX0 - 2, 27.75, 28.25, 0.26);
   sf(JX1 + 2, 100, 27.75, 28.25, 0.26);
-  for (const x of [-35, -20, -5, 10, 25, 40]) {
-    drum(x, 3.5, 23.45, 0.11, 7, 'y', 0x8a8a8a, { kind: SURF.CONCRETE });
-    LAMP_POSTS.push({ x, y: 6, z: 22.3 });
-    bc(x, 6.8, 23.45, 0.1, 0.1, 1.4, 0x6b6b6b);
-    bc(x, 6.1, 22.85, 0.08, 0.08, 1.2, 0x6b6b6b);
-    bc(x, 6.0, 22.3, 0.35, 0.08, 0.25, 0xfff7d6, 'b');
-    bc(x, 5.2, 23.6, 0.3, 0.4, 0.2, 0x555555);
-    pick([0, 0, 0]);
-    col(x - 0.2, x + 0.2, 0, 7, 23.25, 23.65);
+  const POLES = [-35, -20, -5, 10, 25, 40],
+    wires = [];
+  for (const x of POLES) {
+    const k = loose('pole', () => {
+      drum(x, 3.5, 23.45, 0.11, 7, 'y', 0x8a8a8a, { kind: SURF.CONCRETE });
+      LAMP_POSTS.push({ x, y: 6, z: 22.3 });
+      bc(x, 6.8, 23.45, 0.1, 0.1, 1.4, 0x6b6b6b);
+      bc(x, 6.1, 22.85, 0.08, 0.08, 1.2, 0x6b6b6b);
+      bc(x, 6.0, 22.3, 0.35, 0.08, 0.25, 0xfff7d6, 'b');
+      bc(x, 5.2, 23.6, 0.3, 0.4, 0.2, 0x555555);
+      pick([0, 0, 0]);
+      col(x - 0.2, x + 0.2, 0, 7, 23.25, 23.65);
+    });
+    // the wires on either side come down with it
+    k.onFall = () => wires.forEach((w) => (Math.abs(w[0] - x) < 8 ? hide(w) : 0));
   }
   for (const dz of [-0.6, 0, 0.6])
-    box(-35, 6.86, 23.45 + dz - 0.012, 40, 6.885, 23.45 + dz + 0.012, 0x1a1a1a);
+    for (const x of POLES.slice(1))
+      wires.push(box(x - 15, 6.86, 23.45 + dz - 0.012, x, 6.885, 23.45 + dz + 0.012, 0x1a1a1a));
   auto(-14, 24.75);
   auto(-18.5, 24.75);
   car(16, 31.4, 0xf0f0f0);
@@ -116,8 +126,6 @@ function buildStreet() {
     R();
     R();
   } // (clouds removed: plain sky reads cleaner)
-  for (let x = -48; x <= 48; x += 4) bc(x, 0.5, -66, 0.15, 1, 0.15, 0xffffff);
-  box(-48, 0.75, -66.06, 48, 0.85, -65.94, 0xffffff);
   // street life props
   PROPS.cart(
     4,
@@ -198,8 +206,11 @@ function buildStreet() {
     [30, 26.8],
   ])
     PROPS.disc(x, z, 0.9, 0x3a3530);
-  for (let i = 0; i < 4; i++) bc(-6.6 + i * 0.5, 0.22, 36.2, 0.4, 0.44, 0.4, 0xe23b3b);
-  bc(-4.5, 0.3, 36.2, 0.35, 0.6, 0.35, 0x6ec6ff, 'g');
+  for (let i = 0; i < 4; i++)
+    loose('stool', () => {
+      bc(-6.6 + i * 0.5, 0.22, 36.2, 0.4, 0.44, 0.4, 0xe23b3b);
+    });
+  loose('bottle', () => bc(-4.5, 0.3, 36.2, 0.35, 0.6, 0.35, 0x6ec6ff, 'g'), { mass: 8, value: 180 });
   // chai tapri
   const tx = -9,
     tz = 21.4;
@@ -259,7 +270,7 @@ function buildStreet() {
     z: tz + 0.25,
     big: 1,
   });
-  for (const sx of [-1.6, 1.6]) bc(tx + sx, 0.22, tz - 2.1, 0.35, 0.44, 0.35, 0xe23b3b);
+  for (const sx of [-1.6, 1.6]) loose('stool', () => bc(tx + sx, 0.22, tz - 2.1, 0.35, 0.44, 0.35, 0xe23b3b));
   state.TAPRI = {
     x: tx,
     z: tz - 1.3,

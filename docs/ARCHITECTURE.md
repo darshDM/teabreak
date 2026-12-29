@@ -1,7 +1,7 @@
 # Architecture
 
 Plain JavaScript ES modules, bundled by Vite. three.js r128 for rendering, cannon-es for physics.
-No framework, no assets except pre-generated voice clips: everything is boxes, canvas textures and
+No framework, no downloaded assets: everything is boxes, canvas textures and
 procedural sound, so the whole game is small enough for phones.
 
 ## Boot (src/main.js)
@@ -12,15 +12,15 @@ procedural sound, so the whole game is small enough for phones.
    and `flushInstances()` turn the batches into instanced meshes.
 2. Street walkers, `physInit()` (cannon world), `loadEntityDefs()` + `spawnAll(ctx)` (every entity
    at every anchor in its `spawns`), the lift, the cleaner, traffic.
-3. The **Clock in** button creates the AudioContext (browsers need a tap), loads voices, asks for
+3. The **Clock in** button creates the AudioContext (browsers need a tap) and asks for
    fullscreen and landscape on phones.
 
 ## Frame loop order
 
 `update` (player movement, actions) → `updItem` (chai/cig in hand) → `updPlayer` (hands, camera) →
 `updLife` (walkers, traffic) → `updActors` (animated people; the attack swing calls `doHit` here) →
-**`updEntities`** → `stepPhys` (cannon step, ragdolls, props) → **`updDebris`** → mosquito, wet floor,
-ambience, lift → speech pops → particles → screen redraws → `updSky` → `renderFrame`.
+**`updEntities`** → `stepPhys` (cannon step, ragdolls, props) → `updWreck` → **`updDebris`** → wet floor,
+ambience, lift → speech pops → particles → screen redraws → `updStream` → `updCull` → `updSky` → `renderFrame`.
 
 World `dt` is clamped to 50 ms, so slow devices (and headless tests) run slower instead of skipping. The
 player's own movement gets up to 100 ms, so walking speed holds on a slow phone.
@@ -54,28 +54,48 @@ phone layout), `ui/settings.js` the settings panel.
 - `core/batch.js` (re-exported by `builders.js`): `box`/`bc` push axis-aligned boxes, `shaped`/`model` rounded and turned parts, into `B.l` (lit), `B.b` (unlit / glowing),
   `B.g` (glass). `col` adds a collider (also indexed in a 4 m grid, `forColsNear`). `sf` adds a
   walkable surface. `lframe`/`mk` build in a facade's local frame (used by `apt` and shops).
-  `pmark`/`pend` record a range of boxes as a **prop** (`PROPLIST`) that physics can detach.
-- `world/build.js` `flushInstances`: one `InstancedMesh` per 32 m chunk per batch, each with its own
-  bounding sphere, so frustum culling works. `IM.l/b/g` are proxies that map an old global box index
-  to its chunk (used to hide a box when a prop or a seated person comes alive).
+  `pmark`/`pend` record a range of boxes as a **prop** (`PROPLIST`) that physics can detach;
+  `loose(kind, build)` does the same for boxes, colliders, signs and lamp heads together.
+- `world/build.js` `flushInstances(batch)`: one `InstancedMesh` per 32 m chunk, shape and material with real
+  bounds, so frustum culling works. Each entry then knows its mesh (`e.im`, `e.ij`), which is how one box
+  is hidden (`physics.js` `hide`, `meshOf`). `core/cull.js` hides chunks and knick-knacks by distance.
 - Zones live in `world/zones/*.js` and export one `build…()` each plus their anchors
   (`defineAnchors` at module load). Layout constants: `world/city.js`. Map: `docs/CITY_PLAN.md`.
 
 ## People
 
-- Static people (`world/people.js`) are instanced boxes recorded in `PEOPLE`. When hit they are
-  converted (`core/actors.js` `convert`) into **actors**: a small rig of meshes with states
-  `ok → hit → down → up` or `rag` (cannon ragdoll, `core/ragdoll.js`).
+- Everyone is an **actor** (`core/actors.js` `addActor`): one skinned mesh (`world/figure.js`, 15 bones) with
+  states `ok → hit → down → up` or `rag` (cannon ragdoll, `core/ragdoll.js`). `core/pose.js` moves the
+  bones: feet are planted, so the stride follows however far the actor really travelled. Set `a.x / a.z /
+  a.yaw` to walk, `a.pose` / `a.habit` / `a.held` / `a.seat` for the rest.
+- `core/cull.js` `present()` puts people in the scene only when they can be seen.
 - Person entities create their actor with `ctx.people.actor()` and get combat for free. The boss is
   the reference.
-- Reactions: `core/reactions.js` picks a line from `data/reactions.js` and plays its voice clip.
+- Reactions: `core/reactions.js` picks a line from `data/reactions.js` and shows it as text.
+
+## The endless city
+
+`world/stream.js` continues the road grid (`world/city.js` `GRID`) for ever around the hand-built zones
+(`TAKEN`). It works in quarter blocks (64 × 52 m), each laid out from a seed made of its coordinates.
+Quarters within ~125 m (95 m on Low) of the player exist; one step (lay out, draw or unload) runs per
+frame. Unloading frees meshes, colliders, signs and people and remembers which props were destroyed.
+The grass and the skyline follow the player. `world/street-life.js` keeps walkers and traffic in a ring
+around the player, on the nearest roads; traffic lights everywhere follow `light(axis)` in `city.js`.
+
+## Wrecking things
+
+`core/kinds.js` says what each kind is worth, weighs, how many hits it takes and how it ends.
+`core/wreck.js` `hitThing(r, dir, kind, point)` is the one way in for punches, bullets and throws: light
+things fly at once; heavy ones dent, rock and shed bits, then `tumble` (physics body), `topple` (scripted
+fall about the foot) or `burst`. Traffic uses the same records (`a.r`): the rider comes off and the
+wreck is replaced once it is far away.
 
 ## Combat and damage
 
-`core/combat.js` `doHit(kind)`: mosquito swat → `pickEntity` (camera ray against object entities)
+`core/combat.js` `doHit(kind)`: `pickEntity` (camera ray against object entities)
 vs `findTarget` (nearest legacy person/prop in a cone) → closer one wins. Entities go through
-`core/damage.js` `hurt` → `onHit` → `onStage` → `breakEntity` → `onBreak`; legacy props are launched
-(`launchProp`); people are knocked about and ragdolled. Physics impacts reach entities through their
+`core/damage.js` `hurt` → `onHit` → `onStage` → `breakEntity` → `onBreak`; loose things go to
+`core/wreck.js` `hitThing`; people are knocked about and ragdolled. Physics impacts reach entities through their
 colliders: each static cannon body made from an entity collider carries `body.entity`, and
 `impactSound` forwards impacts to `impactEntity`. Everything reports to `core/score.js` `relieve()`.
 
@@ -106,5 +126,5 @@ colliders: each static cannon body made from an entity collider carries `body.en
 
 ## Legacy
 
-`src/legacy/` holds systems that predate the entity framework (mosquito, cleaner + wet floor). Migrate
+`src/legacy/` holds systems that predate the entity framework (cleaner + wet floor). Migrate
 them through tickets; don't extend them.

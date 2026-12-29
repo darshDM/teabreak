@@ -4,6 +4,7 @@ import * as THREE from 'three';
 import { hitsS } from './collision.js';
 import { doHit } from './combat.js';
 import { scene } from './engine.js';
+import { endRag } from './ragdoll.js';
 import { crossfade, makeRig, pose } from './pose.js';
 import { P } from '../player/player.js';
 import { gb, gc } from './mesh.js';
@@ -92,6 +93,14 @@ function addActor({ x, b = 0, z, yaw = 0, hp = 2, colors, look = {} }) {
   }
   ACTORS.push(a);
   return a;
+}
+/** Take someone out of the world for good (their block is unloaded). */
+function dropActor(a) {
+  if (a.rag) endRag(a.rag);
+  if (a.on) present(a, false);
+  if (a.stars && a.stars.parent) a.stars.parent.remove(a.stars);
+  const i = ACTORS.indexOf(a);
+  if (i >= 0) ACTORS.splice(i, 1);
 }
 /** Put someone in the scene, or take them out of it while nobody can see them. */
 function present(a, on, near) {
@@ -276,4 +285,4 @@ function getUp(a) {
   crossfade(a, 0.75);
 }
 
-export { addActor, getUp, makeStars, present, updActors };
+export { addActor, dropActor, getUp, makeStars, present, updActors };

@@ -34,11 +34,11 @@ npm scripts) unless you are debugging a failure.
 | `src/core/` | Engine: renderer, builders, physics, ragdolls, audio, input, combat, **entity framework** (`entity.js`, `registry.js`, `ctx.js`, `damage.js`, `debris.js`, `sfx.js`, `score.js`, `anchors.js`, `types.d.ts`) |
 | `src/entities/objects/`, `src/entities/people/` | **Interactive things, one per file** (auto-discovered) |
 | `src/world/zones/` | Static city zones; each publishes named anchors |
-| `src/world/` | Props, people builders, street life, lift, palette, `city.js` constants |
+| `src/world/` | Props, people builders, the streamed city (`stream.js`), street life, lift, palette, `city.js` constants |
 | `src/player/` | First-person player and movement, hands, weapons (fists, pistol), chai/cigarette, throwing |
 | `src/ui/` | HUD, control buttons, dropdown menus, settings panel |
-| `src/legacy/` | Older systems not yet migrated (mosquito, cleaner) |
-| `src/data/` | Dialogue, voice clip tables, reaction lines |
+| `src/legacy/` | Older systems not yet migrated (cleaner) |
+| `src/data/` | Dialogue and reaction lines (text) |
 | `docs/` | `CITY_PLAN.md` (map + anchors), `ARCHITECTURE.md`, `GAME_DESIGN.md`, `ENTITY_GUIDE.md`, `tickets/` |
 | `tests/` | Playwright specs |
 | `scripts/` | `new-entity.mjs`, `backlog.mjs` |
@@ -75,18 +75,22 @@ npm scripts) unless you are debugging a failure.
   ragdoll and get back up. **No blood, no gore, no injuries shown.** Office supplies and food are fine.
 - **One gun, played for laughs.** The pistol is a cartoon prop: hits puff chalk dust, people fly and get
   back up. No other real weapons (knives, bats, rifles), and it never harms the protected list below.
-- **Never hittable:** animals (dog, cow), the chaiwala and the tapri gang, street vendors, children
-  (there are none in the game). Use `noHit: true` or a toast string for things that refuse.
+- **Never hittable:** the chaiwala and the tapri gang, street vendors.
+  Children and animals are not in the game. Use `noHit: true` or a toast string for things that refuse.
 - **Fictional names and brands only.** Shops, companies, logos and people are made up. No real
   companies, politicians or celebrities.
 - Hindi/Hinglish lines are welcome; keep them light and workplace-funny, never slurs or abuse.
 
-## Voice clips
+## No voices
 
-The existing reaction lines (`src/data/reactions.js`) have pre-generated Hindi clips in
-`public/voice/`. Agents cannot generate new voice clips here. New lines ship as **text** (a yellow pop
-over the person via `ctx.hud.pop`, or a toast) plus procedural sound (`ctx.sfx`). List new lines in
-your ticket's Notes so they can be recorded later.
+People do not speak aloud: reactions and dialogue are **text** (a yellow pop over the person via
+`ctx.hud.pop`, a speech bubble or a toast) plus short procedural sound (`ctx.sfx`). Add no voice audio.
+
+## Everything outdoors can be wrecked
+
+Anything loose a zone builds goes through `loose(kind, () => { ...boxes, colliders, signs... })`
+(`core/builders.js`). The kind comes from `core/kinds.js` (value, mass, hits, how it ends); the rest is
+handled by `core/wreck.js`. Only buildings, compound walls and the tapri counter stay put.
 
 ## Performance budget (phones first)
 

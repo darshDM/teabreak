@@ -1,10 +1,14 @@
 // The static batches: boxes pushed here while the world is built become instanced meshes
 // (world/build.js). Kept free of imports so any builder can use it.
+// B always holds the batch being built; the streamed city swaps in a fresh one per block (world/stream.js).
 export const B = { l: [], b: [], g: [] }; // lit, unlit / glowing, glass
+/** Every batch that is in the world right now (bullets test their boxes). */
+export const BATCHES = [{ ...B }];
 /** Lamp heads {x, y, z}; the nearest ones light the street after dark (world/sky.js). */
 export const LAMP_POSTS = [];
 /**
  * Axis-aligned box between two corners. Returns the entry [cx, cy, cz, w, h, d, colour]; style it:
+ * Once drawn, e.im / e.ij say which instanced mesh holds it.
  *   e.shape = 'round' | 'soft' | 'blob' | 'cyl'   e.rot = [rx, ry, rz]   e.kind = SURF.x
  */
 export const box = (x0, y0, z0, x1, y1, z1, c, k = 'l') => {

@@ -17,10 +17,11 @@ import { ENTITY_DEFS, INSTANCES, loadEntityDefs, spawn, spawnAll, updEntities } 
 import { renderScore, score } from './core/score.js';
 import { $ } from './core/dom.js';
 import { cam, renderer } from './core/engine.js';
-import { R, pick } from './core/math.js';
+import { R } from './core/math.js';
 import { emitters, stepParticles } from './core/particles.js';
 import { physInit, stepPhys } from './core/physics.js';
 import { adapt } from './core/gfx.js';
+import { hitThing, updWreck } from './core/wreck.js';
 import { updCull } from './core/cull.js';
 import { castBullet } from './core/raycast.js';
 import { resize } from './core/resize.js';
@@ -35,9 +36,10 @@ import { updAmb } from './world/ambience.js';
 import { renderFrame } from './core/post.js';
 import { updSky } from './world/sky.js';
 import { build } from './world/build.js';
+import { CITY, initStream, updStream } from './world/stream.js';
 import { buildLift, updLift } from './world/lift.js';
 import { drawAtlas } from './world/screens.js';
-import { updLife, vehicle, walker } from './world/street-life.js';
+import { LIFE, populate, updLife } from './world/street-life.js';
 import { FULL, drawScreen } from './world/your-desk.js';
 
 let last = performance.now(),
@@ -58,6 +60,7 @@ function frame(t) {
   updActors(dt);
   updEntities(ctx, dt);
   stepPhys(dt);
+  updWreck(dt);
   updDebris(dt);
   updWet(dt);
   updAmb(dt);
@@ -99,6 +102,7 @@ function frame(t) {
     }
   }
   if (state.myScreen) state.myScreen.sprite.position.y = state.SEAT.b + 2.2 + Math.sin(t / 400) * 0.08;
+  updStream();
   updCull(dt);
   updSky(dt);
   renderFrame();
@@ -116,88 +120,13 @@ fontReady.then(() => {
   state.myScreen.typed = FULL.length;
   drawScreen(0);
   state.myScreen.typed = 0;
-  [
-    [-30, 23, 1],
-    [-12, 23, -1],
-    [6, 23, 1],
-    [24, 23, -1],
-  ].forEach(([x, z, d]) =>
-    walker({
-      x,
-      z,
-      dir: d,
-      x0: -45,
-      x1: 45,
-      bag: R() < 0.5 ? pick([0x1f2937, 0x7a1f1f, 0x1d4ed8]) : 0,
-    }),
-  );
-  [
-    [-20, 35.6, 1],
-    [2, 35.6, -1],
-    [18, 35.6, 1],
-  ].forEach(([x, z, d]) =>
-    walker({
-      x,
-      z,
-      dir: d,
-      x0: -44,
-      x1: 44,
-      sp: 1.1,
-    }),
-  );
-  walker({
-    x: -8,
-    z: 12.3,
-    dir: 1,
-    x0: -13,
-    x1: 13,
-    bag: 0x1f2937,
-    sp: 1,
-  });
   physInit();
   loadEntityDefs();
   spawnAll(ctx); // every src/entities/** file at its anchors (boss, printer, ...)
   buildLift();
   spawnCleaner();
-  vehicle({
-    t: 'auto',
-    x: -60,
-    z: 26.4,
-    dir: 1,
-    sp: 7,
-  });
-  vehicle({
-    t: 'bike',
-    x: 10,
-    z: 26.4,
-    dir: 1,
-    sp: 9,
-    c: 0xd64545,
-  });
-  vehicle({
-    t: 'car',
-    x: 40,
-    z: 29.6,
-    dir: -1,
-    sp: 10,
-    c: 0x3b6fd6,
-  });
-  vehicle({
-    t: 'bike',
-    x: -20,
-    z: 29.6,
-    dir: -1,
-    sp: 8,
-    c: 0x1f1f1f,
-    helmet: 0x1d4ed8,
-  });
-  vehicle({
-    t: 'auto',
-    x: -70,
-    z: 29.6,
-    dir: -1,
-    sp: 6,
-  });
+  initStream();
+  populate();
   renderScore();
   resize();
   cam.position.set(P.x, P.y + 1.6, P.z);
@@ -233,6 +162,8 @@ function exposeDebug() {
     P,
     attack,
     ACTORS,
+    LIFE,
+    CITY,
     PROPLIST,
     get BOSSA() {
       return BOSSA;
@@ -253,6 +184,7 @@ function exposeDebug() {
     spawn: (id, at) => spawn(ctx, id, at),
     hurt,
     breakEntity,
+    hitThing,
     GUN,
     setWeapon,
     primary,

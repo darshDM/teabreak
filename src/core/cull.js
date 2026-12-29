@@ -7,7 +7,7 @@ import { Q } from './gfx.js';
 import { present } from './actors.js';
 import { ACTORS } from './state.js';
 import { P } from '../player/player.js';
-import { FLOOR_CHUNKS, LODS } from '../world/build.js';
+import { CHUNKS, FAR, FLOOR_CHUNKS, LODS } from '../world/build.js';
 
 const inTower = (x, y, z) => Math.abs(x) < 15.2 && Math.abs(z) < 10.2 && y < 15.8;
 const REACH = 60; // metres of view distance per metre of radius
@@ -37,7 +37,12 @@ function show(o, v) {
 }
 let t = 0,
   signs = null;
+/** Signs came or went. */
+export function cullChanged() {
+  signs = null;
+}
 export function updCull(dt) {
+  for (const im of FAR) im.position.set(cam.position.x, 0, cam.position.z);
   if ((t -= dt) > 0) return;
   t = 0.2;
   const c = cam.position,
@@ -62,9 +67,12 @@ export function updCull(dt) {
     const d = Math.abs(f.floor - floor);
     show(f.im, !inside || onStairs || d === 0 || (d === 1 && f.solid)); // d 1: the slab above you
   }
+  const [all, small] = Q.detail ? [190, 65] : [140, 42];
+  for (const k of CHUNKS) show(k.im, k.box.distanceToPoint(c) < (k.small ? small : all));
   if (!signs)
     signs = scene.children.filter(
       (o) => o.isMesh && !o.isInstancedMesh && o.frustumCulled && !o.userData.noReflect && radius(o) < 4,
     );
-  for (const o of signs) show(o, seen(o.position.x, o.position.y, o.position.z, radius(o) * 1.4));
+  for (const o of signs)
+    if (o.parent === scene) show(o, seen(o.position.x, o.position.y, o.position.z, radius(o) * 1.4));
 }

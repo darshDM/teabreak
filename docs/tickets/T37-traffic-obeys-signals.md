@@ -3,7 +3,7 @@ id: T37
 title: Traffic obeys the signals
 type: zone
 zone: junction
-status: todo
+status: done
 entity: 
 anchor: 
 depends: [T03]
@@ -21,7 +21,10 @@ Vehicles stop at the stop lines on red and go on green.
 
 ## Acceptance
 
-- [ ] `npm run build` and `npm test` pass; docs updated (ARCHITECTURE / ENTITY_GUIDE) if the contract changed.
-- [ ] Ticket `status: done`.
+- [x] `npm run build` and `npm test` pass; docs updated (ARCHITECTURE / ENTITY_GUIDE) if the contract changed.
+- [x] Ticket `status: done`.
 
 ## Notes
+
+Done with T39: `light(axis)` in `world/city.js` drives lights and traffic. Not done: chaos at a broken signal
+(vehicles keep following the timing).

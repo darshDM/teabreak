@@ -401,6 +401,6 @@ function updThrown(dt) {
   }
 }
 
-// ---------- everyday details: tapri mosquitoes, wet-floor housekeeping, the printer that always jams ----------
+// ---------- everyday details: wet-floor housekeeping, the printer that always jams ----------
 
 export { THROWA, THROWN, speck, throwItem, updThrown };

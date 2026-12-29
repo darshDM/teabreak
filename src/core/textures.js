@@ -15,6 +15,8 @@ function slab(x0, x1, z0, z1, y, top, bot, th = 0.25) {
   box(x0, y - th * 0.4, z0, x1, y, z1, top);
   box(x0, y - th, z0, x1, y - th * 0.4, z1, bot || edgeM);
 }
+/** Every sign and canvas plane, in the order they were made. */
+const PLANES = [];
 function canvasPlane(cw, ch, w, h, draw, opts = {}) {
   const c = document.createElement('canvas');
   c.width = cw;
@@ -33,6 +35,7 @@ function canvasPlane(cw, ch, w, h, draw, opts = {}) {
   );
   dimAtNight(m.material);
   scene.add(m);
+  PLANES.push(m);
   m.userData = {
     g,
     t,
@@ -76,4 +79,4 @@ const place = (m, x, y, z, ry = 0) => {
 
 // ---------- palette ----------
 
-export { canvasPlane, carpets, ceil, edgeM, place, roofM, sign, slab };
+export { PLANES, canvasPlane, carpets, ceil, edgeM, place, roofM, sign, slab };

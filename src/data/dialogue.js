@@ -1,4 +1,4 @@
-// Colleague rants about the boss (Hinglish). Each line has a pre-recorded clip in data/voices.js.
+// Colleague rants about the boss (Hinglish). Shown as text.
 
 // ---------- colleagues' rants ----------
 const TALK = {

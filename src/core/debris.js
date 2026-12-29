@@ -3,7 +3,9 @@
 import * as THREE from 'three';
 import * as CANNON from 'cannon-es';
 import { scene } from './engine.js';
-import { UB } from './mesh.js';
+import { BLOB, CYL, ROUND, SOFT, UB } from './mesh.js';
+
+const UNIT = new Set([UB, ROUND, SOFT, CYL, BLOB]);
 import { emit } from './particles.js';
 import { PW, pmat, statics } from './physics.js';
 import { WET } from '../legacy/cleaner.js';
@@ -114,8 +116,8 @@ function shatter(c, w, h, yaw, o = {}) {
 }
 
 /**
- * Break an entity's group apart: every box mesh becomes a physics chunk flying away from the hit.
- * Non-box meshes (signs, screens) are simply hidden. Max `cap` chunks, smallest ones are dropped.
+ * Break an entity's group apart: every unit shape in it becomes a physics chunk flying away from the hit.
+ * Other meshes (signs, screens) are simply hidden. Max `cap` chunks, smallest ones are dropped.
  */
 function explode(group, o = {}) {
   if (!PW) return;
@@ -140,8 +142,8 @@ function explode(group, o = {}) {
   statics(c.x, c.y, c.z);
   parts.forEach((pt, i) => {
     pt.m.visible = false;
-    if (i >= cap || pt.m.geometry !== UB) return;
-    const mesh = new THREE.Mesh(UB, pt.m.material);
+    if (i >= cap || !UNIT.has(pt.m.geometry)) return;
+    const mesh = new THREE.Mesh(pt.m.geometry, pt.m.material);
     mesh.scale.copy(pt.s);
     mesh.position.copy(pt.p);
     mesh.quaternion.copy(pt.q);

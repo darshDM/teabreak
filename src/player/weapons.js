@@ -10,10 +10,9 @@ import { cam, scene } from '../core/engine.js';
 import { settings } from '../core/gfx.js';
 import { gb } from '../core/mesh.js';
 import { emit } from '../core/particles.js';
-import { launchProp } from '../core/physics.js';
+import { hitThing } from '../core/wreck.js';
 import { castBullet, rayPerson } from '../core/raycast.js';
 import { floorUnder } from '../core/collision.js';
-import { PROP_VALUE } from '../core/combat.js';
 import { relieve } from '../core/score.js';
 import { sfx } from '../core/sfx.js';
 import { state } from '../core/state.js';
@@ -433,15 +432,14 @@ function impact(h, d) {
     case 'prop':
     case 'dyn':
       puff(p, n, h.color);
-      launchProp(h.target, d, 'shot');
+      hitThing(h.target, d, 'shot', at);
       sfx.burst(at, { sec: 0.12, freq: 900, gain: 0.4 });
-      relieve(1.2, PROP_VALUE[h.target.kind] ?? 500);
       hitMark();
       break;
     case 'vehicle':
       puff(p, n, 0xd0d4d8, true);
       sfx.tone(at, { f0: 1900, f1: 700, sec: 0.16, type: 'triangle', gain: 0.12 });
-      relieve(0.6, 4000);
+      hitThing(h.target, d, 'shot', at);
       hitMark();
       break;
     case 'entity':

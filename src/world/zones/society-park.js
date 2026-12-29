@@ -2,7 +2,7 @@
 // their wall (x -9.5..-6.5, z -20.6). Walking track, play area, gazebo, benches; the society's three
 // towers stand behind it. Static massing only; joggers, swings, the secretary aunty... are entities.
 import { defineAnchors } from '../../core/anchors.js';
-import { bc, box, col } from '../../core/builders.js';
+import { bc, box, col, loose } from '../../core/builders.js';
 import { SURF } from '../../core/surface.js';
 import { place, sign } from '../../core/textures.js';
 import { PROPS, apt, tree } from '../props.js';
@@ -78,21 +78,35 @@ function track() {
 function play() {
   box(-16, 0, -42, -6, 0.03, -30, 0xe8d9a8); // sand pit
   // swing frame (the seats are an entity: park.swing)
-  for (const sx of [-1.6, 1.6])
-    for (const dz of [-0.5, 0.5]) bc(-12 + sx, 1.2, -33.5 + dz, 0.08, 2.4, 0.08, 0xd64545);
-  bc(-12, 2.42, -33.5, 3.4, 0.1, 0.1, 0xd64545);
-  col(-13.7, -13.5, 0, 2.4, -34, -33);
-  col(-10.5, -10.3, 0, 2.4, -34, -33);
+  loose('play', () => {
+    for (const sx of [-1.6, 1.6])
+      for (const dz of [-0.5, 0.5]) bc(-12 + sx, 1.2, -33.5 + dz, 0.08, 2.4, 0.08, 0xd64545);
+    bc(-12, 2.42, -33.5, 3.4, 0.1, 0.1, 0xd64545);
+    col(-13.7, -13.5, 0, 2.4, -34, -33);
+    col(-10.5, -10.3, 0, 2.4, -34, -33);
+  });
   // slide: ladder at the back, stepped chute to the front
-  for (let i = 0; i < 6; i++) bc(-8, 0.25 + i * 0.3, -40.4, 0.6, 0.05, 0.06, STEEL);
-  for (const sx of [-0.32, 0.32]) bc(-8 + sx, 0.9, -40.4, 0.05, 1.8, 0.06, STEEL);
-  bc(-8, 1.8, -40.1, 0.8, 0.06, 0.7, 0xf5c518);
-  for (let i = 0; i < 6; i++) bc(-8, 1.6 - i * 0.28, -39.6 + i * 0.36, 0.6, 0.06, 0.4, 0x2563eb);
-  col(-8.4, -7.6, 0, 1.9, -40.6, -37.6);
+  loose(
+    'play',
+    () => {
+      for (let i = 0; i < 6; i++) bc(-8, 0.25 + i * 0.3, -40.4, 0.6, 0.05, 0.06, STEEL);
+      for (const sx of [-0.32, 0.32]) bc(-8 + sx, 0.9, -40.4, 0.05, 1.8, 0.06, STEEL);
+      bc(-8, 1.8, -40.1, 0.8, 0.06, 0.7, 0xf5c518);
+      for (let i = 0; i < 6; i++) bc(-8, 1.6 - i * 0.28, -39.6 + i * 0.36, 0.6, 0.06, 0.4, 0x2563eb);
+      col(-8.4, -7.6, 0, 1.9, -40.6, -37.6);
+    },
+    { end: 'tumble' },
+  );
   // see-saw
-  bc(-14.5, 0.3, -39.5, 0.2, 0.6, 0.2, 0x6b7280);
-  bc(-14.5, 0.62, -39.5, 0.25, 0.06, 3.0, 0x10b981);
-  col(-14.7, -14.3, 0, 0.7, -41, -38);
+  loose(
+    'play',
+    () => {
+      bc(-14.5, 0.3, -39.5, 0.2, 0.6, 0.2, 0x6b7280);
+      bc(-14.5, 0.62, -39.5, 0.25, 0.06, 3.0, 0x10b981);
+      col(-14.7, -14.3, 0, 0.7, -41, -38);
+    },
+    { hp: 2, end: 'tumble' },
+  );
   PROPS.bench(-16.8, -32, 1, 0); // parents' bench
 }
 
@@ -143,17 +157,19 @@ function buildPark() {
   ])
     tree(x, z, 0.8 + (Math.abs(x + z) % 3) * 0.1);
   // notice board by the gate (faces you as you come in from the office)
-  for (const dx of [-0.8, 0.8]) bc(-11.5 + dx, 0.9, -22.2, 0.08, 1.8, 0.08, 0x6b3f1f);
-  bc(-11.5, 1.55, -22.22, 1.9, 1.0, 0.05, 0x6b3f1f);
-  place(sign('NEELKANTH RESIDENCY · GARDEN', 1.8, 0.24, '#7a1f1f', '#ffe9a8'), -11.5, 1.88, -22.19, 0);
-  place(
-    sign('6–9 AM · 5–9 PM · NO CRICKET · NO PETS', 1.8, 0.2, '#fef3c7', '#7a1f1f'),
-    -11.5,
-    1.45,
-    -22.19,
-    0,
-  );
-  col(-12.5, -10.5, 0, 2.1, -22.3, -22.1);
+  loose('board', () => {
+    for (const dx of [-0.8, 0.8]) bc(-11.5 + dx, 0.9, -22.2, 0.08, 1.8, 0.08, 0x6b3f1f);
+    bc(-11.5, 1.55, -22.22, 1.9, 1.0, 0.05, 0x6b3f1f);
+    place(sign('NEELKANTH RESIDENCY · GARDEN', 1.8, 0.24, '#7a1f1f', '#ffe9a8'), -11.5, 1.88, -22.19, 0);
+    place(
+      sign('6–9 AM · 5–9 PM · NO CRICKET · NO PETS', 1.8, 0.2, '#fef3c7', '#7a1f1f'),
+      -11.5,
+      1.45,
+      -22.19,
+      0,
+    );
+    col(-12.5, -10.5, 0, 2.1, -22.3, -22.1);
+  });
   // the society's towers behind the garden (moved back from z -27)
   apt(-18, -58, 14, 10, 5, 0xe8c3e0, 0, 1);
   apt(2, -58, 16, 10, 6, 0xf0e6d2, 0, 1);

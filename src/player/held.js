@@ -150,6 +150,4 @@ function updItem(dt, t) {
   }
 }
 
-// ---------- street life: walkers + traffic (add more entries to WALK / CARS) ----------
-
 export { HELD, buy, updItem };

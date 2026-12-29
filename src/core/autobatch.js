@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { instances } from './clump.js';
 import { cam, scene } from './engine.js';
-import { CYL, ROUND, SOFT, UB } from './mesh.js';
+import { BLOB, CYL, ROUND, SOFT, UB } from './mesh.js';
 import { SurfaceMaterial } from './surface.js';
 
 export const BATCHED = 5; // layer of meshes drawn through a batch (ray-picking must enable it)
@@ -32,8 +32,9 @@ const set = (hand, size) => {
   for (const [shape, s] of [
     [UB, size],
     [ROUND, size / 4],
-    [CYL, size / 8],
-    [SOFT, size / 16],
+    [CYL, size / 4],
+    [SOFT, size / 4],
+    [BLOB, size / 8],
   ])
     m.set(shape, {
       lit: make(shape, shape === UB ? boxy : smooth, s, hand),

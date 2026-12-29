@@ -1,7 +1,7 @@
 // Street and building props: trees, vehicles, apartments with shops, carts, walls, signs.
 import { defineAnchors } from '../core/anchors.js';
 import { B, LAMP_POSTS, bc, box, drum, model, shaped } from '../core/batch.js';
-import { col, cols, lframe, mk, pend, pmark } from '../core/builders.js';
+import { col, cols, lframe, loose, mk, pend, pmark } from '../core/builders.js';
 import { R, pick, vary } from '../core/math.js';
 import { state } from '../core/state.js';
 import { SURF } from '../core/surface.js';
@@ -40,66 +40,70 @@ function plant(x, b, z) {
   });
 }
 function palm(x, z, h) {
-  let lx = x;
-  for (let i = 0; i < h; i++) {
-    lx = x + i * 0.06;
-    drum(lx, 0.5 + i, z, 0.17 - i * 0.008, 1.04, 'y', vary(0x8a6a48, 0.1), { kind: SURF.WOOD });
-    drum(lx, 0.98 + i, z, 0.18 - i * 0.008, 0.05, 'y', 0x5d4630, { kind: SURF.WOOD });
-  }
-  const ty = h + 0.1;
-  for (let k = 0; k < 12; k++) vary(0x3f8f35, 0.1); // (keeps the layout seed in step)
-  for (let i = 0; i < 9; i++) {
-    const a = (i / 9) * Math.PI * 2 + jit(x, z, i) * 0.4,
-      up = 0.25 + jit(z, x, i) * 0.35,
-      c = leafy(0x4a8a35, x, z, i);
-    // each frond: a rising half and a drooping half, folded along the heading a
-    const ca = Math.cos(a),
-      sa = -Math.sin(a),
-      r1 = 0.75 * Math.cos(up),
-      y1 = ty + 0.75 * Math.sin(up);
-    shaped('round', lx + ca * r1, y1, z + sa * r1, 1.7, 0.05, 0.42, c, { ...LEAFY, rot: [0, a, up] });
-    const r2 = r1 * 2 + 0.75 * Math.cos(0.5),
-      y2 = ty + 1.5 * Math.sin(up) - 0.75 * Math.sin(0.5);
-    shaped('round', lx + ca * r2, y2, z + sa * r2, 1.75, 0.04, 0.34, c, { ...LEAFY, rot: [0, a, -0.5] });
-  }
-  for (const [dx, dz] of [
-    [0.2, 0],
-    [-0.15, 0.18],
-    [0.02, -0.2],
-  ])
-    shaped('blob', lx + dx, ty - 0.18, z + dz, 0.24, 0.26, 0.24, 0x6b4a2f, { kind: SURF.WOOD });
-  col(x - 0.3, x + 0.3, 0, 3, z - 0.3, z + 0.3);
+  loose('tree', () => {
+    let lx = x;
+    for (let i = 0; i < h; i++) {
+      lx = x + i * 0.06;
+      drum(lx, 0.5 + i, z, 0.17 - i * 0.008, 1.04, 'y', vary(0x8a6a48, 0.1), { kind: SURF.WOOD });
+      drum(lx, 0.98 + i, z, 0.18 - i * 0.008, 0.05, 'y', 0x5d4630, { kind: SURF.WOOD });
+    }
+    const ty = h + 0.1;
+    for (let k = 0; k < 12; k++) vary(0x3f8f35, 0.1); // (keeps the layout seed in step)
+    for (let i = 0; i < 9; i++) {
+      const a = (i / 9) * Math.PI * 2 + jit(x, z, i) * 0.4,
+        up = 0.25 + jit(z, x, i) * 0.35,
+        c = leafy(0x4a8a35, x, z, i);
+      // each frond: a rising half and a drooping half, folded along the heading a
+      const ca = Math.cos(a),
+        sa = -Math.sin(a),
+        r1 = 0.75 * Math.cos(up),
+        y1 = ty + 0.75 * Math.sin(up);
+      shaped('round', lx + ca * r1, y1, z + sa * r1, 1.7, 0.05, 0.42, c, { ...LEAFY, rot: [0, a, up] });
+      const r2 = r1 * 2 + 0.75 * Math.cos(0.5),
+        y2 = ty + 1.5 * Math.sin(up) - 0.75 * Math.sin(0.5);
+      shaped('round', lx + ca * r2, y2, z + sa * r2, 1.75, 0.04, 0.34, c, { ...LEAFY, rot: [0, a, -0.5] });
+    }
+    for (const [dx, dz] of [
+      [0.2, 0],
+      [-0.15, 0.18],
+      [0.02, -0.2],
+    ])
+      shaped('blob', lx + dx, ty - 0.18, z + dz, 0.24, 0.26, 0.24, 0x6b4a2f, { kind: SURF.WOOD });
+    col(x - 0.3, x + 0.3, 0, 3, z - 0.3, z + 0.3);
+  });
 }
 function tree(x, z, s) {
-  const c1 = vary(LEAF, 0.16),
-    c2 = vary(0x5fb14a, 0.16),
-    bark = { kind: SURF.WOOD };
-  drum(x, 1 * s, z, 0.17, 2 * s, 'y', 0x6b4a2f, bark);
-  drum(x, 0.12, z, 0.24, 0.24, 'y', 0x5d4027, bark);
-  shaped('cyl', x + 0.3 * s, 1.95 * s, z, 0.14, 0.95 * s, 0.14, 0x6b4a2f, { ...bark, rot: [0, 0, -0.7] });
-  shaped('cyl', x - 0.25 * s, 1.9 * s, z + 0.2 * s, 0.14, 0.9 * s, 0.14, 0x6b4a2f, {
-    ...bark,
-    rot: [0.5, 0, 0.6],
+  loose('tree', () => {
+    const c1 = vary(LEAF, 0.16),
+      c2 = vary(0x5fb14a, 0.16),
+      bark = { kind: SURF.WOOD };
+    drum(x, 1 * s, z, 0.17, 2 * s, 'y', 0x6b4a2f, bark);
+    drum(x, 0.12, z, 0.24, 0.24, 'y', 0x5d4027, bark);
+    shaped('cyl', x + 0.3 * s, 1.95 * s, z, 0.14, 0.95 * s, 0.14, 0x6b4a2f, { ...bark, rot: [0, 0, -0.7] });
+    shaped('cyl', x - 0.25 * s, 1.9 * s, z + 0.2 * s, 0.14, 0.9 * s, 0.14, 0x6b4a2f, {
+      ...bark,
+      rot: [0.5, 0, 0.6],
+    });
+    shaped('blob', x, 2.85 * s, z, 1.9 * s, 1.5 * s, 1.9 * s, c1, LEAFY);
+    for (let i = 0; i < 7; i++) {
+      const a = (i / 7) * 6.283 + jit(x, z, i),
+        r = (0.65 + jit(x, z, i + 9) * 0.35) * s,
+        q = (0.85 + jit(x, z, i + 20) * 0.5) * s;
+      shaped(
+        'blob',
+        x + Math.cos(a) * r,
+        (2.35 + jit(x, z, i + 30) * 1.1) * s,
+        z + Math.sin(a) * r,
+        q,
+        q * 0.8,
+        q,
+        tint(i % 2 ? c1 : c2, 0.85 + jit(x, z, i + 40) * 0.3),
+        LEAFY,
+      );
+    }
+    shaped('blob', x + 0.1 * s, 3.65 * s, z, 1.15 * s, 0.85 * s, 1.15 * s, c2, LEAFY);
+    col(x - 0.3, x + 0.3, 0, 3, z - 0.3, z + 0.3);
   });
-  shaped('blob', x, 2.85 * s, z, 1.9 * s, 1.5 * s, 1.9 * s, c1, LEAFY);
-  for (let i = 0; i < 7; i++) {
-    const a = (i / 7) * 6.283 + jit(x, z, i),
-      r = (0.65 + jit(x, z, i + 9) * 0.35) * s,
-      q = (0.85 + jit(x, z, i + 20) * 0.5) * s;
-    shaped(
-      'blob',
-      x + Math.cos(a) * r,
-      (2.35 + jit(x, z, i + 30) * 1.1) * s,
-      z + Math.sin(a) * r,
-      q,
-      q * 0.8,
-      q,
-      tint(i % 2 ? c1 : c2, 0.85 + jit(x, z, i + 40) * 0.3),
-      LEAFY,
-    );
-  }
-  shaped('blob', x + 0.1 * s, 3.65 * s, z, 1.15 * s, 0.85 * s, 1.15 * s, c2, LEAFY);
-  col(x - 0.3, x + 0.3, 0, 3, z - 0.3, z + 0.3);
 }
 /** A parked vehicle: model + wheels, turned by quarter turns (0 faces +x, 1 faces -z). */
 function park(m, x, z, turn) {
@@ -111,17 +115,26 @@ function park(m, x, z, turn) {
     model(wheelParts(r, w), x + qx, wy, z + qz, turn);
   }
 }
-function auto(x, z) {
-  park(autoModel(), x, z, 0);
-  col(x - 1.25, x + 1.25, 0, 1.9, z - 0.7, z + 0.7);
+function auto(x, z, turn = 0) {
+  loose('auto', () => {
+    park(autoModel(), x, z, turn);
+    const [a, b] = turn % 2 ? [0.7, 1.25] : [1.25, 0.7];
+    col(x - a, x + a, 0, 1.9, z - b, z + b);
+  });
 }
-function scooter(x, z, c) {
-  park(scooterModel(c), x, z, 1);
-  col(x - 0.3, x + 0.3, 0, 1.2, z - 0.6, z + 0.6);
+function scooter(x, z, c, turn = 1) {
+  loose('scooter', () => {
+    park(scooterModel(c), x, z, turn);
+    const [a, b] = turn % 2 ? [0.3, 0.7] : [0.7, 0.3];
+    col(x - a, x + a, 0, 1.2, z - b, z + b);
+  });
 }
-function car(cx, cz, cc) {
-  park(carModel(cc), cx, cz, 0);
-  col(cx - 2, cx + 2, 0, 1.6, cz - 1, cz + 1);
+function car(x, z, c, turn = 0) {
+  loose('car', () => {
+    park(carModel(c), x, z, turn);
+    const [a, b] = turn % 2 ? [0.95, 2.05] : [2.05, 0.95];
+    col(x - a, x + a, 0, 1.5, z - b, z + b);
+  });
 }
 
 // ---------- cat art (used by every screen) ----------
@@ -170,11 +183,13 @@ function walkInFittings(F, cu, uw, fr, sd, kind, ctr, pal) {
   F.b(Rt - 0.4, 1.3, cv, 0.5, 2.6, 3.4, 0xb8a27e);
   for (const y of [0.45, 1.05, 1.65, 2.25]) {
     F.b(Rt - 0.42, y, cv, 0.5, 0.04, 3.3, 0xd8cbb0);
-    for (let v = cv - 1.5; v < cv + 1.5; v += 0.24)
-      if (R() < 0.85) {
-        const hh = 0.14 + R() * 0.12;
-        F.b(Rt - 0.45, y + 0.02 + hh / 2, v, 0.3, hh, 0.16, pick(pal));
-      }
+    loose('goods', () => {
+      for (let v = cv - 1.5; v < cv + 1.5; v += 0.24)
+        if (R() < 0.85) {
+          const hh = 0.14 + R() * 0.12;
+          F.b(Rt - 0.45, y + 0.02 + hh / 2, v, 0.3, hh, 0.16, pick(pal));
+        }
+    });
   }
   F.c(Rt - 0.7, Rt, 0, 2.6, fr - 4.65, fr - 1.1);
   if (kind == 'mob') {
@@ -185,9 +200,11 @@ function walkInFittings(F, cu, uw, fr, sd, kind, ctr, pal) {
     F.pl(sign('RECHARGE ₹199', 1.6, 0.3, '#ffcc33', '#1d4ed8'), cu + 0.4, 2.65, fr - sd + 0.08);
   }
   if (kind == 'xer') {
-    F.b(cu + 0.4, 0.6, fr - sd + 0.95, 0.9, 1.2, 0.75, 0xd8d8d8);
-    F.b(cu + 0.4, 1.23, fr - sd + 0.95, 0.92, 0.06, 0.77, 0x444a52);
-    F.c(cu - 0.1, cu + 0.9, 0, 1.3, fr - sd + 0.5, fr - sd + 1.4);
+    loose('machine', () => {
+      F.b(cu + 0.4, 0.6, fr - sd + 0.95, 0.9, 1.2, 0.75, 0xd8d8d8);
+      F.b(cu + 0.4, 1.23, fr - sd + 0.95, 0.92, 0.06, 0.77, 0x444a52);
+      F.c(cu - 0.1, cu + 0.9, 0, 1.3, fr - sd + 0.5, fr - sd + 1.4);
+    });
     for (let i = 0; i < 3; i++) F.b(L + 1.15, 1.08, cv - 0.8 + i * 0.5, 0.22, 0.08 + i * 0.03, 0.3, 0xffffff);
   }
   if (kind == 'swt') {
@@ -212,7 +229,7 @@ function shopUnit(F, cu, uw, fr, sd, kind) {
     cv = fr - 1.9,
     sv = fr - sd + 0.35,
     walk = WALKIN.has(kind);
-  shopAnchors(F, cu, uw, fr, sd, kind, walk);
+  if (!F.streamed) shopAnchors(F, cu, uw, fr, sd, kind, walk);
   F.pl(sign(name, uw - 0.3, 0.55, bg, fg), cu, 3.35, fr + 0.09);
   F.b(cu, 2.78, fr - 0.08, w, 0.28, 0.3, 0x9aa0a6);
   F.b(cu, 2.9, fr - 2.6, 0.9, 0.04, 0.08, 0xffffff, 'b');
@@ -248,11 +265,13 @@ function shopUnit(F, cu, uw, fr, sd, kind) {
   }
   for (const y of [0.45, 1.1, 1.75, 2.35]) {
     F.b(cu, y, sv, w - 0.4, 0.04, 0.5, 0xd8cbb0);
-    for (let u = cu - w / 2 + 0.35; u < cu + w / 2 - 0.3; u += 0.22)
-      if (R() < 0.85) {
-        const hh = 0.16 + R() * 0.1;
-        F.b(u, y + 0.02 + hh / 2, sv, 0.16, hh, 0.3, pick(pal));
-      }
+    loose('goods', () => {
+      for (let u = cu - w / 2 + 0.35; u < cu + w / 2 - 0.3; u += 0.22)
+        if (R() < 0.85) {
+          const hh = 0.16 + R() * 0.1;
+          F.b(u, y + 0.02 + hh / 2, sv, 0.16, hh, 0.3, pick(pal));
+        }
+    });
   }
   if (kind == 'med') {
     F.b(cu - w / 2 + 0.45, 2.35, fr + 0.02, 0.42, 0.13, 0.04, 0x1fbf4e, 'b');
@@ -294,10 +313,13 @@ function shopUnit(F, cu, uw, fr, sd, kind) {
   }
   if (kind == 'kir') {
     for (let i = 0; i < 3; i++) {
-      F.b(cu - w / 2 + 0.6 + i * 0.9, 0.35, cv + 0.75, 0.55, 0.7, 0.45, 0xe0d2a8);
-      F.b(cu - w / 2 + 0.6 + i * 0.9, 0.71, cv + 0.75, 0.45, 0.03, 0.35, [0xf5f0e0, 0xd4a017, 0x8b4513][i]);
+      const u = cu - w / 2 + 0.6 + i * 0.9;
+      loose('sack', () => {
+        F.b(u, 0.35, cv + 0.75, 0.55, 0.7, 0.45, 0xe0d2a8);
+        F.b(u, 0.71, cv + 0.75, 0.45, 0.03, 0.35, [0xf5f0e0, 0xd4a017, 0x8b4513][i]);
+        F.c(u - 0.28, u + 0.28, 0, 0.75, cv + 0.5, cv + 1);
+      });
     }
-    F.c(cu - w / 2 + 0.3, cu - w / 2 + 2.3, 0, 0.75, cv + 0.5, cv + 1);
     for (let i = 0; i < 9; i++)
       for (let j = 0; j < 3; j++)
         F.b(
@@ -324,9 +346,10 @@ function shopUnit(F, cu, uw, fr, sd, kind) {
     F.pl(sign('NOODLES ₹80 · MANCHURIAN ₹90', 2.6, 0.32, '#fde047', '#b91c1c'), cu, 0.7, cv + 0.285);
   }
 }
-function apt(x, z, w, d, fl, colr, fx, fz, shops) {
+/** A block of flats, optionally with shops below. lite: streamed copies leave out what is never seen close. */
+function apt(x, z, w, d, fl, colr, fx, fz, shops, lite) {
   const h = fl * 3,
-    F = lframe(x, z, fx, fz),
+    F = Object.assign(lframe(x, z, fx, fz), { streamed: lite }),
     y0 = shops ? 3 : 0;
   F.b(0, (y0 + h) / 2, 0, w, h - y0, d, colr);
   F.c(-w / 2, w / 2, y0, h, -d / 2, d / 2);
@@ -410,59 +433,69 @@ function apt(x, z, w, d, fl, colr, fx, fz, shops) {
 // ---------- small street props (add more here) ----------
 const PROPS = {
   bin: (x, z, c = 0x2e7d32) => {
-    bc(x, 0.4, z, 0.5, 0.8, 0.5, c).kind = SURF.PLASTIC;
-    bc(x, 0.83, z, 0.54, 0.06, 0.54, 0x1b1b1b);
-    col(x - 0.25, x + 0.25, 0, 0.85, z - 0.25, z + 0.25);
+    loose('bin', () => {
+      bc(x, 0.4, z, 0.5, 0.8, 0.5, c).kind = SURF.PLASTIC;
+      bc(x, 0.83, z, 0.54, 0.06, 0.54, 0x1b1b1b);
+      col(x - 0.25, x + 0.25, 0, 0.85, z - 0.25, z + 0.25);
+    });
   },
   cart: (x, z, top, label, bg, fg) => {
-    bc(x, 0.75, z, 1.8, 0.08, 0.9, WOOD);
-    for (const sx of [-0.55, 0.55])
-      for (const sz of [-0.46, 0.46]) model(wheelParts(0.24, 0.05), x + sx, 0.24, z + sz);
-    bc(x - 0.95, 0.85, z, 0.08, 0.08, 0.9, WOOD);
-    top(x, z);
-    for (const sx of [-0.85, 0.85]) bc(x + sx, 1.5, z - 0.4, 0.04, 1.5, 0.04, DARK);
-    bc(x, 2.25, z, 2, 0.05, 1.2, pick([0xe23b3b, 0x2f7fbf, 0xf5c518]));
-    if (label) place(sign(label, 1.8, 0.32, bg, fg), x, 1.95, z + 0.61);
-    col(x - 1, x + 1, 0, 1, z - 0.5, z + 0.5);
+    loose('cart', () => {
+      bc(x, 0.75, z, 1.8, 0.08, 0.9, WOOD);
+      for (const sx of [-0.55, 0.55])
+        for (const sz of [-0.46, 0.46]) model(wheelParts(0.24, 0.05), x + sx, 0.24, z + sz);
+      bc(x - 0.95, 0.85, z, 0.08, 0.08, 0.9, WOOD);
+      top(x, z);
+      for (const sx of [-0.85, 0.85]) bc(x + sx, 1.5, z - 0.4, 0.04, 1.5, 0.04, DARK);
+      bc(x, 2.25, z, 2, 0.05, 1.2, pick([0xe23b3b, 0x2f7fbf, 0xf5c518]));
+      if (label) place(sign(label, 1.8, 0.32, bg, fg), x, 1.95, z + 0.61);
+      col(x - 1, x + 1, 0, 1, z - 0.5, z + 0.5);
+    });
   },
   hoard: (x, z, ry, txt, bg, fg) => {
-    const W2 = 6,
-      F = lframe(x, z, Math.sin(ry), Math.cos(ry));
-    F.b(-2.2, 2.5, -0.1, 0.18, 5, 0.18, 0x6b7078);
-    F.b(2.2, 2.5, -0.1, 0.18, 5, 0.18, 0x6b7078);
-    F.b(0, 3.5, -0.15, W2 + 0.2, 2.2, 0.1, 0x444a52);
-    F.pl(
-      canvasPlane(512, 190, W2, 2, (g, Wc, Hc) => {
-        g.fillStyle = bg;
-        g.fillRect(0, 0, Wc, Hc);
-        g.fillStyle = fg;
-        g.textAlign = 'center';
-        g.font = '700 54px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-        g.fillText(txt[0], Wc / 2, 82);
-        g.font = '500 32px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
-        g.fillText(txt[1], Wc / 2, 140);
-      }),
-      0,
-      3.5,
-      -0.09,
-    );
-    F.c(-2.3, 2.3, 0, 5, -0.25, 0.05);
+    loose('hoard', () => {
+      const W2 = 6,
+        F = lframe(x, z, Math.sin(ry), Math.cos(ry));
+      F.b(-2.2, 2.5, -0.1, 0.18, 5, 0.18, 0x6b7078);
+      F.b(2.2, 2.5, -0.1, 0.18, 5, 0.18, 0x6b7078);
+      F.b(0, 3.5, -0.15, W2 + 0.2, 2.2, 0.1, 0x444a52);
+      F.pl(
+        canvasPlane(512, 190, W2, 2, (g, Wc, Hc) => {
+          g.fillStyle = bg;
+          g.fillRect(0, 0, Wc, Hc);
+          g.fillStyle = fg;
+          g.textAlign = 'center';
+          g.font = '700 54px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+          g.fillText(txt[0], Wc / 2, 82);
+          g.font = '500 32px system-ui,-apple-system,"Segoe UI",Roboto,sans-serif';
+          g.fillText(txt[1], Wc / 2, 140);
+        }),
+        0,
+        3.5,
+        -0.09,
+      );
+      F.c(-2.3, 2.3, 0, 5, -0.25, 0.05);
+    });
   },
   cycle: (x, z) => {
-    for (const s of [-0.45, 0.45]) model(wheelParts(0.31, 0.04), x, 0.31, z + s, 1);
-    bc(x, 0.62, z, 0.04, 0.05, 0.85, pick([0xe23b3b, 0x1d4ed8, 0x111111]));
-    bc(x, 0.82, z + 0.25, 0.12, 0.05, 0.2, 0x111111);
-    bc(x, 0.95, z - 0.38, 0.5, 0.04, 0.04, 0x555555);
-    col(x - 0.2, x + 0.2, 0, 1, z - 0.7, z + 0.7);
+    loose('cycle', () => {
+      for (const s of [-0.45, 0.45]) model(wheelParts(0.31, 0.04), x, 0.31, z + s, 1);
+      bc(x, 0.62, z, 0.04, 0.05, 0.85, pick([0xe23b3b, 0x1d4ed8, 0x111111]));
+      bc(x, 0.82, z + 0.25, 0.12, 0.05, 0.2, 0x111111);
+      bc(x, 0.95, z - 0.38, 0.5, 0.04, 0.04, 0x555555);
+      col(x - 0.2, x + 0.2, 0, 1, z - 0.7, z + 0.7);
+    });
   },
   busStop: (x, z) => {
-    for (const sx of [-1.8, 1.8]) bc(x + sx, 1.25, z + 0.6, 0.1, 2.5, 0.1, 0x6b7078);
-    bc(x, 2.55, z, 4, 0.1, 1.6, 0x2f7fbf);
-    bc(x, 1.4, z + 0.75, 3.6, 1.6, 0.04, GLASS, 'g');
-    bc(x, 0.45, z + 0.4, 3.2, 0.08, 0.45, 0x9aa0a6);
-    for (const sx of [-1.4, 1.4]) bc(x + sx, 0.22, z + 0.4, 0.08, 0.44, 0.3, 0x6b7078);
-    place(sign('BUS STOP · 45 · 112 · 201', 2.8, 0.36, '#2f7fbf', '#ffffff'), x, 2.3, z - 0.81, Math.PI);
-    col(x - 2, x + 2, 0, 2.5, z + 0.55, z + 0.8);
+    loose('shelter', () => {
+      for (const sx of [-1.8, 1.8]) bc(x + sx, 1.25, z + 0.6, 0.1, 2.5, 0.1, 0x6b7078);
+      bc(x, 2.55, z, 4, 0.1, 1.6, 0x2f7fbf);
+      bc(x, 1.4, z + 0.75, 3.6, 1.6, 0.04, GLASS, 'g');
+      bc(x, 0.45, z + 0.4, 3.2, 0.08, 0.45, 0x9aa0a6);
+      for (const sx of [-1.4, 1.4]) bc(x + sx, 0.22, z + 0.4, 0.08, 0.44, 0.3, 0x6b7078);
+      place(sign('BUS STOP · 45 · 112 · 201', 2.8, 0.36, '#2f7fbf', '#ffffff'), x, 2.3, z - 0.81, Math.PI);
+      col(x - 2, x + 2, 0, 2.5, z + 0.55, z + 0.8);
+    });
   },
   wall: (x0, z0, x1, z1, gate, name) => {
     const ax = Math.abs(x1 - x0) > Math.abs(z1 - z0);
@@ -504,23 +537,27 @@ const PROPS = {
   disc: (x, z, r, c) => bc(x, 0.035, z, r, 0.01, r, c),
   /** park / canteen bench; (fx, fz) = the way a sitter faces */
   bench: (x, z, fx, fz, c = 0x8b5a2b) => {
-    const F = lframe(x, z, fx, fz);
-    F.b(0, 0.45, 0, 1.6, 0.06, 0.45, c);
-    F.b(0, 0.78, -0.22, 1.6, 0.36, 0.05, c);
-    for (const u of [-0.7, 0.7]) {
-      F.b(u, 0.22, 0, 0.06, 0.44, 0.4, 0x3a3f46);
-      F.b(u, 0.62, -0.22, 0.06, 0.6, 0.05, 0x3a3f46);
-    }
-    F.c(-0.8, 0.8, 0, 0.5, -0.25, 0.25);
+    loose('bench', () => {
+      const F = lframe(x, z, fx, fz);
+      F.b(0, 0.45, 0, 1.6, 0.06, 0.45, c);
+      F.b(0, 0.78, -0.22, 1.6, 0.36, 0.05, c);
+      for (const u of [-0.7, 0.7]) {
+        F.b(u, 0.22, 0, 0.06, 0.44, 0.4, 0x3a3f46);
+        F.b(u, 0.62, -0.22, 0.06, 0.6, 0.05, 0x3a3f46);
+      }
+      F.c(-0.8, 0.8, 0, 0.5, -0.25, 0.25);
+    });
   },
   /** street / park lamp post */
   lamp: (x, z, h = 4.2) => {
-    drum(x, h / 2, z, 0.06, h, 'y', 0x5b6068);
-    drum(x, 0.2, z, 0.12, 0.4, 'y', 0x3a3f46);
-    shaped('soft', x, h + 0.07, z, 0.5, 0.12, 0.5, 0x3a3f46);
-    bc(x, h - 0.02, z, 0.36, 0.06, 0.36, 0xfff7d6, 'b');
-    LAMP_POSTS.push({ x, y: h, z });
-    col(x - 0.1, x + 0.1, 0, h, z - 0.1, z + 0.1);
+    loose('lamp', () => {
+      drum(x, h / 2, z, 0.06, h, 'y', 0x5b6068);
+      drum(x, 0.2, z, 0.12, 0.4, 'y', 0x3a3f46);
+      shaped('soft', x, h + 0.07, z, 0.5, 0.12, 0.5, 0x3a3f46);
+      bc(x, h - 0.02, z, 0.36, 0.06, 0.36, 0xfff7d6, 'b');
+      LAMP_POSTS.push({ x, y: h, z });
+      col(x - 0.1, x + 0.1, 0, h, z - 0.1, z + 0.1);
+    });
   },
 };
 export { PROPS, apt, auto, car, palm, plant, scooter, tree };

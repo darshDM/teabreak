@@ -20,7 +20,6 @@ import { pop, toast } from '../ui/hud.js';
 import { updControls } from '../ui/controls.js';
 import { GUN } from './weapons.js';
 import { inCar, liftRequest } from '../world/lift.js';
-import { BOUNDS } from '../world/city.js';
 import { H, NF } from '../world/palette.js';
 
 // ---------- player ----------
@@ -139,8 +138,6 @@ function move(mx, my, dt) {
       }
     }
   }
-  P.x = Math.max(BOUNDS.x0, Math.min(BOUNDS.x1, P.x));
-  P.z = Math.max(BOUNDS.z0, Math.min(BOUNDS.z1, P.z));
   P.speed = Math.hypot(P.vx, P.vz);
   // floors, kerbs, stairs, tops of things
   const lift = inCar(),
@@ -370,7 +367,7 @@ function update(dt) {
   const txt = inCar()
     ? 'LIFT · ' + (state.LIFT.floor ? state.LIFT.floor : 'G')
     : !inB
-      ? 'OUTSIDE'
+      ? wayBack()
       : onStairs && Math.abs(P.y - fi * 4) > 0.3
         ? 'STAIRS'
         : 'FLOOR ' + (fi ? fi : 'G');
@@ -379,6 +376,14 @@ function update(dt) {
   updControls(OPTS);
   placeBubble();
   if (DLG && Math.hypot(P.x - DLG.n.x, P.z - DLG.n.z) > 3.2) closeDlg();
+}
+
+/** Where you are outdoors; far away also how to get back: "OFFICE ↖ 240 m". */
+function wayBack() {
+  const d = Math.hypot(P.x, P.z);
+  if (d < 70) return 'OUTSIDE';
+  const a = Math.atan2(P.x, P.z) - P.yaw; // 0: straight ahead, counter-clockwise
+  return `OFFICE ${'↑↖←↙↓↘→↗'[((Math.round(a / (Math.PI / 4)) % 8) + 8) % 8]} ${Math.round(d / 10) * 10} m`;
 }
 
 // ---------- loop ----------

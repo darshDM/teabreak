@@ -72,7 +72,7 @@ export interface EntityDef {
   relief?: number;
   /** stress removed per damaging hit */
   hitRelief?: number;
-  /** true, or a toast string: the player cannot hit it (animals, chaiwala, tapri gang) */
+  /** true, or a toast string: the player cannot hit it (chaiwala, vendors, tapri gang) */
   noHit?: boolean | string;
   /** keep colliders after breaking (e.g. a dented car is still solid) */
   keepCollidersOnBreak?: boolean;
@@ -262,14 +262,11 @@ export interface Ctx {
       o: {
         colors: Record<string, number>;
         look?: Record<string, any>;
-        extra?: (body: THREE_NS.Object3D, head: THREE_NS.Object3D) => void;
         hp?: number;
         at?: Partial<Anchor>;
       },
-    ): any;
+    ): any; // move it with a.x / a.z / a.yaw (the walk follows), pose it with a.pose = 'beg' | 'flap' | 'cower' | null
     say(actor: any, group: string, id?: string): string;
-    /** walk / run pose: ph = stride phase, k = 0 stand, 1 walk, 1.6 run */
-    gait(actor: any, ph: number, k: number): void;
     readonly boss: any;
     setBoss(actor: any): void;
   };

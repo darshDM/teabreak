@@ -60,7 +60,7 @@ More than two actions collapse into a "More" dropdown; entities add their own (`
   real person.
 - Lines are short, Hinglish, workplace-funny: "Yeh appraisal mein jayega!", "Quick sync baad mein!"
 - People always recover: they get up rubbing their head, sometimes angrier, never hurt.
-- Protected: animals, the chaiwala and tapri gang, street vendors.
+- Protected: the chaiwala and tapri gang, street vendors.
 
 ## Content roadmap
 

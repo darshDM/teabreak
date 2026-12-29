@@ -8,6 +8,7 @@ import { PROPLIST } from './builders.js';
 import { hurt, hurtPerson } from './damage.js';
 import { R } from './math.js';
 import { launchProp } from './physics.js';
+import { hitThing } from './wreck.js';
 import { ragdoll } from './ragdoll.js';
 import { react } from './reactions.js';
 import { pickEntity } from './registry.js';
@@ -18,6 +19,7 @@ import { P } from '../player/player.js';
 import { DLG } from '../ui/dialogue.js';
 import { toast } from '../ui/hud.js';
 import { H } from '../world/palette.js';
+import { LIFE } from '../world/street-life.js';
 
 function findTarget() {
   const cp = Math.cos(P.pitch),
@@ -41,8 +43,21 @@ function findTarget() {
   };
   for (const a of ACTORS)
     if (a.on && !a.ride && (a.st == 'ok' || a.st == 'hit')) test(a.x, a.b + (a.seat ? 1 : 1.15), a.z, a.b, a);
+  /** big things: aim at the nearest bit of them, not at their middle */
+  const near = (lo, hi, r) => {
+    const q = [P.x, ey, P.z].map((v, i) => Math.max(lo[i], Math.min(hi[i], v + f[i] * 1.3)));
+    test(q[0], q[1], q[2], r.b, r);
+  };
+  for (const a of LIFE) if (a.kind == 'car' && !a.r.dyn) near(a.r.lo, a.r.hi, a.r);
   for (const r of PROPLIST)
     if (!r.dead) {
+      if (Math.abs(r.x - P.x) > 12 && !r.dyn) continue;
+      if (r.hpMax) {
+        const a = r.dyn && r.dyn.body.aabb;
+        if (a) near(a.lowerBound.toArray(), a.upperBound.toArray(), r);
+        else near(r.lo, r.hi, r);
+        continue;
+      }
       if (r.dyn) {
         const q = r.dyn.body.position;
         test(q.x, q.y, q.z, Math.round((q.y - 0.3) / H) * H, r);
@@ -51,19 +66,6 @@ function findTarget() {
   return best;
 }
 let bestD = 0;
-
-/** Damage-bill value (₹) of legacy props sent flying. Entities carry their own `value`. */
-const PROP_VALUE = {
-  monitor: 9000,
-  keyboard: 800,
-  chair: 4500,
-  plant: 1200,
-  bin: 300,
-  tiffin: 250,
-  bottle: 40,
-  glass: 60,
-  paper: 5,
-};
 
 const _eye = new THREE.Vector3(),
   _dir = new THREE.Vector3();
@@ -118,8 +120,7 @@ function doHit(kind) {
       dir = [-Math.sin(P.yaw) * cp, Math.sin(P.pitch), -Math.cos(P.yaw) * cp];
     thud(kind);
     P.shake = 0.04;
-    launchProp(tg, dir, kind);
-    relieve(1.2, PROP_VALUE[tg.kind] ?? 500);
+    hitThing(tg, dir, kind);
     return;
   }
   strikePerson(tg, kind);
@@ -187,4 +188,4 @@ function personHit(a, kind, dir, down) {
   else relieve(down ? 3 : 1, 0);
 }
 
-export { PROP_VALUE, attack, doHit, strikePerson };
+export { attack, doHit, strikePerson };

@@ -1,7 +1,7 @@
 # Office Block (teabreak)
 
 A first-person stress-buster in the browser (PC + phone): an Indian tech-park office on a busy street,
-a chai tapri, colleagues venting about the manager (Hindi voice clips), a working lift, punch/slap
+a chai tapri, colleagues venting about the manager, a working lift, an endless city around it, punch/slap
 physics with ragdolls, and cat memes on every monitor.
 
 ## Run it
@@ -22,7 +22,8 @@ Open the printed URL (use the Network URL on your phone, same Wi-Fi).
 
 ## Play
 
-Walk around the office, its campus, the market lane, the traffic junction and the society park.
+Walk around the office, its campus, the market lane, the traffic junction and the society park, then keep going: the city never ends.
+Cars, traffic, carts, lamp posts and trees can all be wrecked.
 Left click punches or fires, right click slaps or aims; pick fists, pistol or your hot chai from the weapon menu (Tab, 1 / 2 or the wheel). Every hit lowers your **Stress** and adds to the **Nuksaan ₹**
 damage bill. On a phone: walk with the left thumb, drag anywhere on the right to look, landscape. The gear button (M) has graphics quality, time of day and weather.
 
@@ -50,7 +51,6 @@ in `src/entities/` + one ticket in `docs/tickets/`.** Start with [AGENTS.md](AGE
 - `src/world/` - the city: `zones/` (office tower, campus, main street, market lane, junction,
   society park), props, people, street life, lift
 - `src/player/` - first-person player, hands, chai/cigarette, throwing
-- `src/data/` - dialogue and voice clip tables
-- `public/voice/` - pre-generated Hindi voice clips (AI4Bharat Indic-TTS)
+- `src/data/` - dialogue and reaction lines (text)
 - `docs/` - design docs and `tickets/`; `tests/` - Playwright; `scripts/` - helpers
 - `.claude/` - the `entity-builder` agent and the `new-entity` / `playtest` skills

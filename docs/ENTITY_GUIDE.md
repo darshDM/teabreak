@@ -93,7 +93,7 @@ and ragdolls them; `onHit` gets `hit.down = true` on the knock-down.
 | Sound | `sfx.glassCrash`, `glassCrack`, `crunch`, `metalBang`, `zap`, `beep(n, freq)`, `whir(sec)`, `alarm(pos) → stop()`, `burst`, `tone`; all take a world position. `audio.clip(url, pos)`, `audio.thud(kind)` |
 | HUD | `hud.toast(text)`, `hud.pop(actorOrPoint, text)` |
 | Score | `score.relieve(stress, rupees, label?)`, `score.stress`, `score.bill` (usually automatic) |
-| People | `people.actor(self, {colors, look, extra, hp})`, `people.say(actor, group, id)`, `people.gait(actor, phase, k)` (walk pose), `people.boss` |
+| People | `people.actor(self, {colors, look, hp})`, `people.say(actor, group, id)`, `actor.pose = 'beg' \| 'flap' \| 'cower' \| null` (walking animates itself when you move `actor.x/z/yaw`), `people.boss` |
 
 Effects that must look random each time use `Math.random()`. `rng.R()` is seeded for the world layout:
 don't call it from hooks.

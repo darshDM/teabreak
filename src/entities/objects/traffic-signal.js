@@ -1,6 +1,6 @@
 // Traffic signal on each junction corner. Lights cycle in sync (main road vs cross road).
 // Hit it: it wobbles; at half HP it starts blinking amber; broken: the head flies off, the pole
-// stays bent. (Traffic does not obey it yet: see ticket junction-traffic-obeys-signals.)
+// stays bent. Traffic keeps the same time (light() in world/city.js).
 import { defineEntity } from '../../core/entity.js';
 
 const CYCLE = 20,
@@ -11,7 +11,7 @@ const CYCLE = 20,
 /** which light is on for a group at time t: 0 green, 1 amber, 2 red */
 function phase(group, t) {
   const u = (t + (group ? CYCLE / 2 : 0)) % CYCLE;
-  return u < 8 ? 0 : u < 10 ? 1 : 2;
+  return u < 7.5 ? 0 : u < 9.5 ? 1 : 2;
 }
 
 export default defineEntity({

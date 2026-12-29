@@ -1,6 +1,6 @@
 // Office tower zone: Blockworks, 4 floors, stairs, lift shaft, desks, cabin, pantry.
 import { defineAnchors } from '../../core/anchors.js';
-import { bc, box, col, cols, pcol, pend, pmark, scr, sf } from '../../core/builders.js';
+import { bc, box, col, cols, loose, pcol, pend, pmark, scr, sf } from '../../core/builders.js';
 import { R, pick, vary } from '../../core/math.js';
 import { LIFTDOORS, STEAMS, clockMeshes, state } from '../../core/state.js';
 import { canvasPlane, carpets, ceil, edgeM, place, roofM, sign, slab } from '../../core/textures.js';
@@ -538,7 +538,7 @@ function buildOffices() {
         tee: 0,
         fem: 0,
       });
-      bc(-3.4, 0.25, 9.4, 0.35, 0.5, 0.35, 0x6b4a2f);
+      loose('stool', () => bc(-3.4, 0.25, 9.4, 0.35, 0.5, 0.35, 0x6b4a2f));
       // food delivery: the big red bag is on their back (part of the figure)
       standing(2.4, 0, 6.2, -1, 0, {
         noBadge: 1,

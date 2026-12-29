@@ -11,13 +11,14 @@ move something, update this page in the same change.
 - Office floors are `H = 4` m apart: floor `k` stands at `y = 4k` (ground 0, floor 2 is `y = 8`).
 - Facing (yaw) for anchors and entities: `0` faces +z (the road), `Math.PI` faces −z (the office),
   `Math.PI/2` faces +x (east), `-Math.PI/2` faces −x. Keep to multiples of 90° (colliders are boxes).
-- Shared constants live in [`src/world/city.js`](../src/world/city.js) (road, junction, player bounds).
-- Player bounds: x −47…70, z −64…52.
+- Shared constants live in [`src/world/city.js`](../src/world/city.js) (road grid, junction, ground taken by the zones).
+- The hand-built zones below take x −48…83, z −66…53. Around them the city is generated and never ends
+  (`src/world/stream.js`), so a new zone must also widen `TAKEN` in `city.js`.
 
 ## Map (north is up, so −z is up; not to scale)
 
 ```
-z=-66  ───────────────────── boundary fence ─────────────────────────────  │     │
+z=-66  ───────────────────── (city goes on) ─────────────────────────────  │     │
 z=-58    [Neelkanth A]     [Neelkanth B]     [Neelkanth C]                  │  C  │  [apts]
 z=-50  ┌──────────────── railing (gap x -2..2) ───────────────┐            │  R  │
        │  walking track loop · play area · gazebo · benches   │ SOCIETY    │  O  │

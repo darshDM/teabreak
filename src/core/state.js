@@ -4,8 +4,7 @@ const LIFTDOORS = [];
 const NPCS = [],
   SMOKERS = [],
   STEAMS = [],
-  ACTORS = [],
-  IM = {};
+  ACTORS = [];
 let clockMeshes = [];
 
 /** Shared mutable game state: values written from more than one module live here. */
@@ -23,4 +22,4 @@ export const state = {
   atkCool: 0,
 };
 
-export { ACTORS, IM, LIFTDOORS, NPCS, SMOKERS, STEAMS, clockMeshes };
+export { ACTORS, LIFTDOORS, NPCS, SMOKERS, STEAMS, clockMeshes };

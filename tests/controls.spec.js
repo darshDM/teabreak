@@ -85,7 +85,7 @@ test('pistol: pick it from the menu, fire, reload', async ({ page }) => {
   expect(errors).toEqual([]);
 });
 
-test('pistol leaves vendors and animals alone', async ({ page }) => {
+test('pistol leaves vendors alone', async ({ page }) => {
   const errors = watchErrors(page);
   await boot(page, FAST);
   const bad = await page.evaluate(async () => {
@@ -95,7 +95,7 @@ test('pistol leaves vendors and animals alone', async ({ page }) => {
     while (d.GUN.draw < 0.95) await sleep(100);
     let n = 0;
     const down = [];
-    for (const r of d.PEOPLE.filter((r) => r.noHit && Math.abs(r.b) < 1).slice(0, 5)) {
+    for (const r of d.ACTORS.filter((r) => r.noHit && Math.abs(r.b) < 1 && Math.abs(r.x) < 30).slice(0, 5)) {
       for (let k = 0; k < 8 && n < 3; k++) {
         // walk round them until there is a clear line of fire
         const x = r.x + Math.sin(k * 0.785) * 2.6,
@@ -111,7 +111,7 @@ test('pistol leaves vendors and animals alone', async ({ page }) => {
         d.primary(false);
         if (d.GUN.shots > before) n++;
         await sleep(400);
-        if (r.actor && r.actor.st !== 'ok') down.push([r.x, r.z]);
+        if (r.st !== 'ok') down.push([r.x, r.z]);
         break;
       }
     }
